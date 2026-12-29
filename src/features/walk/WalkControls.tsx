@@ -10,14 +10,15 @@ import { pointsFor } from './paint';
 import { recorder } from './recorder';
 import { useWalk } from './useWalk';
 
-/** Lifetime score, always worked out from painted ground. */
+/** Lifetime points, from painted ground, and lifetime distance, from every walk. */
 export function ScoreChip() {
   const totalM2 = useWalk((s) => s.totalM2);
+  const totalMetres = useWalk((s) => s.totalMetres);
   const points = pointsFor(totalM2);
   return (
-    <View accessible accessibilityLabel={`${points} points, ${formatArea(totalM2)} painted`} style={styles.chip}>
+    <View accessible accessibilityLabel={`${points} points, ${formatDistance(totalMetres)} walked in total`} style={styles.chip}>
       <Text style={styles.chipPoints} maxFontSizeMultiplier={1.3}>{formatPoints(points)} {points === 1 ? 'point' : 'points'}</Text>
-      <Text style={styles.chipArea} maxFontSizeMultiplier={1.3}>{formatArea(totalM2)} painted</Text>
+      <Text style={styles.chipDistance} maxFontSizeMultiplier={1.3}>{formatDistance(totalMetres)} walked</Text>
     </View>
   );
 }
@@ -99,7 +100,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   chip: { alignItems: 'center', justifyContent: 'center', minHeight: 56, paddingHorizontal: 18, borderRadius: 28, backgroundColor: colors.white },
   chipPoints: { fontFamily: fonts.display, fontSize: 19, lineHeight: 23, color: colors.paint },
-  chipArea: { fontSize: 13, lineHeight: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
+  chipDistance: { fontSize: 13, lineHeight: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
   panel: { gap: 14, padding: 16, borderRadius: 28, backgroundColor: colors.paint },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1 },

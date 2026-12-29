@@ -10,6 +10,8 @@ export type WalkState = {
   walk: (WalkStats & { route: LngLat[][]; driving: boolean; lastReadingAt: number | null }) | null;
   /** Everything ever painted. */
   totalM2: number;
+  /** Distance over every walk, repeated streets included. */
+  totalMetres: number;
   /** Squares this walk has touched, redrawn as it grows. */
   live: Painted;
   /** Changes when the ground outside this walk should be read again. */
@@ -38,7 +40,7 @@ export type Phone = {
 export type ActiveWalk = { playerId: string; walkId: string };
 
 const nothing: Painted = { type: 'FeatureCollection', features: [] };
-const blank: WalkState = { phase: 'idle', walk: null, totalM2: 0, live: nothing, version: 0, summary: null, problem: null };
+const blank: WalkState = { phase: 'idle', walk: null, totalM2: 0, totalMetres: 0, live: nothing, version: 0, summary: null, problem: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A walk being painted. Built from its saved readings, so it can always be rebuilt the same way. */
@@ -94,6 +96,7 @@ export class Recorder {
   private painter: Painter | null = null;
   /** Total before this walk, so the walk's points always add up to the change in the total. */
   private baseM2 = 0;
+  private baseMetres = 0;
 
   constructor(private phone: Phone) {}
 
@@ -130,9 +133,11 @@ export class Recorder {
       else this.settle(store, row);
     }
     this.baseM2 = store.totalAreaM2();
+    this.baseMetres = store.totalMetres();
     this.state = { ...blank, version: this.state.version + 1 };
     if (current) {
       this.baseM2 -= current.areaM2;
+      this.baseMetres -= current.metres;
       this.painter = this.replay(store, current);
       const lastSeen = this.painter.lastT ?? current.startedAt;
       const running = Date.now() - lastSeen < FRESH_MS && (await this.phone.isFeedRunning().catch(() => false));
@@ -157,6 +162,7 @@ export class Recorder {
     const id = this.phone.newId();
     const startedAt = Date.now();
     this.baseM2 = store.totalAreaM2();
+    this.baseMetres = store.totalMetres();
     store.createWalk(id, startedAt);
     if (!this.phone.isGuest(playerId)) this.phone.activeWalk.set({ playerId, walkId: id });
     this.painter = new Painter(store, { id, startedAt, endedAt: null, painted: false, metres: 0, areaM2: 0 });
@@ -268,6 +274,7 @@ export class Recorder {
         ? { type: 'FeatureCollection', features: [...painter.touched.values()].map(toFeature) }
         : nothing,
       totalM2: painter ? this.baseM2 + painter.areaM2 : this.store ? this.store.totalAreaM2() : 0,
+      totalMetres: painter ? this.baseMetres + painter.metres : this.store ? this.store.totalMetres() : 0,
     };
     this.listeners.forEach((listener) => listener());
   }

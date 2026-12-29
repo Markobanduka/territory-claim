@@ -27,6 +27,8 @@ export interface WalkStore {
   /** Squares and walk totals change together or not at all. */
   saveProgress(walkId: string, totals: { metres: number; areaM2: number }, squares: Square[]): void;
   totalAreaM2(): number;
+  /** Every walk, repeated streets included. */
+  totalMetres(): number;
 }
 
 /** Guests, and the browser preview. Gone when the app closes, by design. */
@@ -73,6 +75,11 @@ export class MemoryStore implements WalkStore {
   totalAreaM2() {
     let sum = 0;
     for (const s of this.squares.values()) sum += s.areaM2;
+    return sum;
+  }
+  totalMetres() {
+    let sum = 0;
+    for (const w of this.walks.values()) sum += w.metres;
     return sum;
   }
 }

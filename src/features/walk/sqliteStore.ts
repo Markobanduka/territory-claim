@@ -81,4 +81,7 @@ export class SqliteStore implements WalkStore {
   totalAreaM2() {
     return this.db.getFirstSync<{ sum: number | null }>('SELECT SUM(area_m2) AS sum FROM painted_squares', [])?.sum ?? 0;
   }
+  totalMetres() {
+    return this.db.getFirstSync<{ sum: number | null }>('SELECT SUM(metres) AS sum FROM walks', [])?.sum ?? 0;
+  }
 }

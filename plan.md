@@ -76,7 +76,7 @@ The app name also sets the permanent store ID, which can't change after publishi
 - **Scope:** personal maps, points, area and walk history. Not in v1: leaderboards, friends, sharing, always-on tracking, cycling, driving, ads, purchases, reminder notifications, tablet layouts, other languages.
 - **Movement:** walking and running only.
 - **GPS:** filtered and smoothed, never snapped to streets, so both sides of a wide street can be painted.
-- **Score:** 1 point per 100 m², always calculated from total painted area, so repeat walks and repeated uploads can't add points.
+- **Score:** 1 point per 100 m², always calculated from total painted area, so repeat walks and repeated uploads can't add points. The score shows points with total distance walked under them, and distance does count repeated streets.
 - **Guests:** progress lives in memory only. It is never saved or uploaded, and it ends when the app closes or the guest signs in.
 - **Sync:** over any connection, with a Wi-Fi-only setting. Map downloads use Wi-Fi by default.
 - **Expired sign-in:** the map and tracking keep working, and only sync pauses.

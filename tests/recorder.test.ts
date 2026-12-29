@@ -53,18 +53,21 @@ test('a walk is recorded, painted, summed up and kept', async () => {
   await feed(r, street());
   assert.equal(r.getState().phase, 'recording');
   await r.stop();
-  const { summary, totalM2, phase } = r.getState();
+  const { summary, totalM2, totalMetres, phase } = r.getState();
   assert.equal(phase, 'idle');
   assert.ok(summary && summary.points > 115 && summary.metres > 570);
   assert.equal(p.disk.running, false);
+  near(totalMetres, summary.metres, 0.01);
 
   const later = p.launch();
   await later.open('ana');
   near(later.getState().totalM2, totalM2, 0.01);
+  near(later.getState().totalMetres, totalMetres, 0.01);
   await later.start();
   await feed(later, street());
   await later.stop();
   assert.equal(later.getState().summary!.points, 0, 'same street again');
+  near(later.getState().totalMetres, 2 * totalMetres, 5); // no points, but still walked
 });
 
 test('the app dying mid-walk loses nothing', async () => {
@@ -83,7 +86,9 @@ test('the app dying mid-walk loses nothing', async () => {
   await reopened.open('ana');
   assert.equal(reopened.getState().phase, 'recording', 'carries on by itself');
   await feed(reopened, points.slice(200));
+  near(reopened.getState().totalMetres, calm.getState().totalMetres);
   await reopened.stop();
+  near(reopened.getState().totalMetres, calm.getState().totalMetres);
   near(reopened.getState().totalM2, calm.getState().totalM2);
   near(reopened.getState().summary!.metres, calm.getState().summary!.metres);
   assert.ok(Math.abs(reopened.getState().summary!.points - calm.getState().summary!.points) <= 1);
