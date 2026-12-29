@@ -14,11 +14,17 @@ before the next begins.
 - Set up Expo cloud builds and install our own Android build on the phone.
 - **Check:** email and Google sign-in work, the player stays signed in after a restart, and guests don't.
 
+### Phase 0.5: Player on the map (brought forward from Phases 1 and 3)
+- Ask for location after sign-in or guest entry, covering refused, approximate-only and switched-off location.
+- Show a tilted 3D paper city with Brush in a true-to-scale 20 m circle. Drag turns the map, pinch zooms, and the camera always follows the player.
+- Nothing is recorded or painted yet.
+- **Check:** on the phone, the prompt appears, Brush stands in the right place, follows a short walk, and the map moves smoothly.
+
 ### Phase 1: Walk recorder
-- Add Start/Stop, the location prompt, and Android's ongoing "recording" notification.
+- Add Start/Stop and Android's ongoing "recording" notification.
 - Save every GPS reading to SQLite before any processing, in a separate database per account. Guests use memory only.
 - Detect an interrupted walk on reopening and offer to resume.
-- Use a plain debug screen, with no map yet.
+- Show recording details on a plain debug screen for now.
 - **Check:** an hour's walk, locked and in airplane mode, has no unexplained gaps. A restart mid-walk loses nothing already recorded.
 
 ### Phase 2: Painting engine
@@ -36,8 +42,7 @@ before the next begins.
 - **Check:** automated tests cover repeat streets (0 points), both sides of a wide street, crossing squares, gaps, drift and driving. Real walks look right when replayed.
 
 ### Phase 3: Map and walk screens
-- Style a MapLibre map in the paper look, with cobalt paint and Brush as the player marker.
-- Paint and score live during a walk, then show a summary and walk history.
+- Paint and score live in cobalt on the existing map during a walk, then show a summary and walk history.
 - Save the surrounding map for offline use.
 - **Check:** paint stays smooth on the phone during a long walk, and a saved area works in airplane mode.
 

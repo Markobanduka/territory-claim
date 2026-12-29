@@ -19,6 +19,10 @@ export const colors = {
   cream: '#FFF0DA',
   boot: '#FFC933',
   bootDark: '#E3A512',
+  park: '#CFE4AE',
+  wood: '#B9D699',
+  water: '#9EDBDD',
+  rail: '#C3BFD0',
 } as const;
 
 export const fonts = { display: 'BagelFatOne' } as const;

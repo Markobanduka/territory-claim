@@ -1,1 +1,1 @@
-export { HomeScreen as default } from '@/features/home/HomeScreen';
+export { PlayScreen as default } from '@/features/play/PlayScreen';

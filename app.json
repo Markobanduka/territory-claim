@@ -29,7 +29,15 @@
       "expo-splash-screen",
       "@clerk/expo",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Brush needs your location to show you on the map and paint the streets you walk.",
+          "locationAlwaysAndWhenInUsePermission": "Brush needs your location to show you on the map and paint the streets you walk."
+        }
+      ]
     ],
     "scheme": "territoryclaim",
     "experiments": {
@@ -40,6 +48,12 @@
         "projectId": "40c6d0db-f4ff-4eb9-bcbe-c584c4f0f607"
       }
     },
-    "owner": "reumare"
+    "owner": "reumare",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/40c6d0db-f4ff-4eb9-bcbe-c584c4f0f607"
+    }
   }
 }

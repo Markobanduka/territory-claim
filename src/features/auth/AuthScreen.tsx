@@ -5,20 +5,18 @@ import {
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { Mascot } from '@/components/Mascot';
 import { colors, fonts } from '@/theme';
 import { buildCity } from './cityProjection';
 import { AppleLogo, Button, CODE_LENGTH, CodeInput, GoogleLogo } from './controls';
-import { PaintedCity } from './PaintedCity';
+import { EDGE, PaintedCity, PaintEdge } from './PaintedCity';
 import { useSession } from './session';
 import { AuthError, useSignInFlow, type SocialProvider } from './useSignInFlow';
 
 type Step = 'welcome' | 'email' | 'code';
 type Pending = SocialProvider | 'send' | 'verify' | null;
 
-const EDGE = 26; // height of the paint's wavy top edge
 // A keyframe fade, not `entering`: that mounts content hidden, which blocks autofocus on web.
 const fadeIn = { animationName: { from: { opacity: 0 }, to: { opacity: 1 } }, animationDuration: '200ms' } as const;
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -111,9 +109,7 @@ export function AuthScreen() {
             />
           </Animated.View>
         )}
-        <Svg width={width} height={EDGE + 1} viewBox="0 0 390 27" preserveAspectRatio="none" style={styles.edge}>
-          <Path d="M0 14 C34 2 66 4 100 12 C140 21 168 6 206 5 C246 4 262 20 300 18 C336 16 356 4 390 9 V27 H0 Z" fill={colors.paint} />
-        </Svg>
+        <PaintEdge width={width} />
       </View>
 
       <ScrollView
@@ -205,8 +201,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paint },
   hero: { flex: 1, minHeight: 96, backgroundColor: colors.sky, overflow: 'hidden' },
   fox: { position: 'absolute', alignSelf: 'center' },
-  edge: { position: 'absolute', bottom: -1, left: 0 },
-  panel: { flexGrow: 0, flexShrink: 1, backgroundColor: colors.paint },
+  panel: { marginTop: -1, flexGrow: 0, flexShrink: 1, backgroundColor: colors.paint },
   panelContent: { paddingHorizontal: 24, paddingTop: 10 },
   step: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 16 },
   heading: { gap: 8 },

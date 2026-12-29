@@ -8,7 +8,7 @@ import { colors as c } from '@/theme';
  * Brush, the fox who paints the map with their tail. Drawn in layers so the tail, head and
  * eyelids move independently. Use `peek` where a panel edge can hide the body.
  */
-export type MascotPose = 'wave' | 'peek' | 'cheer';
+export type MascotPose = 'wave' | 'peek' | 'cheer' | 'stand';
 export type MascotMood = 'happy' | 'worried';
 
 type Props = {
@@ -71,11 +71,13 @@ export function Mascot({ pose = 'wave', mood = 'happy', height, gaze = 0 }: Prop
             <Svg {...art}><Tail /></Svg>
           </Animated.View>
           <View style={[styles.layer, layer]}>
-            <Svg {...art}><Body cheer={pose === 'cheer'} /></Svg>
+            <Svg {...art}><Body pose={pose} /></Svg>
           </View>
-          <Animated.View style={[styles.layer, layer, { transformOrigin: '34% 70%' }, !still && loop(greet, '0.7s')]}>
-            <Svg {...art}><RaisedArm /></Svg>
-          </Animated.View>
+          {pose !== 'stand' && (
+            <Animated.View style={[styles.layer, layer, { transformOrigin: '34% 70%' }, !still && loop(greet, '0.7s')]}>
+              <Svg {...art}><RaisedArm /></Svg>
+            </Animated.View>
+          )}
         </>
       )}
       <Animated.View style={[styles.layer, layer, !still && loop(breathe, '1.8s')]}>
@@ -118,7 +120,7 @@ function Tail() {
   );
 }
 
-function Body({ cheer }: { cheer: boolean }) {
+function Body({ pose }: { pose: MascotPose }) {
   return (
     <>
       <Path d="M104 236 V262 M150 236 V262" stroke={c.foxInk} strokeWidth={20} strokeLinecap="round" />
@@ -132,14 +134,17 @@ function Body({ cheer }: { cheer: boolean }) {
       <Path d="M100 160 C84 184 80 218 86 240 C98 250 156 250 168 240 C174 218 170 184 154 160 Z" fill={c.fox} />
       <Path d="M127 172 C108 184 104 216 110 236 C118 242 136 242 144 236 C150 216 146 184 127 172 Z" fill={c.cream} />
       <Path d="M102 172 C98 192 98 212 100 232 M152 172 C156 192 156 212 154 232" stroke={c.ink} strokeWidth={8} strokeLinecap="round" fill="none" />
-      {cheer ? (
-        <G transform="translate(254 0) scale(-1 1)"><RaisedArm /></G>
-      ) : (
-        <>
-          <Path d="M158 186 C172 196 176 208 174 220" stroke={c.foxDark} strokeWidth={18} strokeLinecap="round" fill="none" />
-          <Circle cx={173} cy={223} r={11} fill={c.foxInk} />
-        </>
-      )}
+      {pose === 'cheer' ? <G transform="translate(254 0) scale(-1 1)"><RaisedArm /></G> : <RestingArm />}
+      {pose === 'stand' && <G transform="translate(254 0) scale(-1 1)"><RestingArm /></G>}
+    </>
+  );
+}
+
+function RestingArm() {
+  return (
+    <>
+      <Path d="M158 186 C172 196 176 208 174 220" stroke={c.foxDark} strokeWidth={18} strokeLinecap="round" fill="none" />
+      <Circle cx={173} cy={223} r={11} fill={c.foxInk} />
     </>
   );
 }

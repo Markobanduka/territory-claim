@@ -87,7 +87,19 @@ export const PaintedCity = memo(function PaintedCity({ city, width, height }: Pr
   );
 });
 
+export const EDGE = 26; // height of the paint's wavy top edge
+
+/** The wavy top of a painted panel, laid over the bottom of the scene. */
+export function PaintEdge({ width }: { width: number }) {
+  return (
+    <Svg width={width} height={EDGE + 1} viewBox="0 0 390 27" preserveAspectRatio="none" style={styles.edge}>
+      <Path d="M0 14 C34 2 66 4 100 12 C140 21 168 6 206 5 C246 4 262 20 300 18 C336 16 356 4 390 9 V27 H0 Z" fill={colors.paint} />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
+  edge: { position: 'absolute', bottom: -1, left: 0 },
   scene: { position: 'absolute', bottom: 0, left: 0, overflow: 'hidden', pointerEvents: 'none' },
   wipe: { position: 'absolute', top: 0, left: 0, overflow: 'hidden' },
 });
