@@ -5,6 +5,7 @@ import { useSession } from '@/features/auth/session';
 import { LocationScreen } from '@/features/location/LocationScreen';
 import { useLocationAccess } from '@/features/location/useLocationAccess';
 import { MapScreen } from '@/features/map/MapScreen';
+import { useAutoSync } from '@/features/sync/autoSync';
 import { recorder } from '@/features/walk/recorder';
 import { colors } from '@/theme';
 
@@ -16,6 +17,7 @@ export function PlayScreen() {
   useEffect(() => {
     if (playerId) recorder.open(playerId);
   }, [playerId]);
+  useAutoSync(playerId);
 
   if (access === 'checking') return <View style={{ flex: 1, backgroundColor: colors.skyLow }} />;
   if (access === 'ready') return <MapScreen onLocationLost={recheck} />;

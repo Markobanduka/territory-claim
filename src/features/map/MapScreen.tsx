@@ -107,7 +107,7 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
           <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
         </View>
       )}
-      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.credits}>
           <Credit label="© OpenMapTiles" url="https://www.openmaptiles.org/" />
           <Credit label="© OpenStreetMap" url="https://www.openstreetmap.org/copyright" />

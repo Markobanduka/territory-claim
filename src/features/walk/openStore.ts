@@ -7,10 +7,15 @@ import type { ActiveWalk } from './walkRecorder';
 
 export const GUEST = 'guest';
 
-const open = new Map<string, WalkStore>();
+const open = new Map<string, SqliteStore>();
 
 export function openStore(playerId: string): WalkStore {
-  if (playerId === GUEST) return new MemoryStore();
+  return syncStore(playerId) ?? new MemoryStore();
+}
+
+/** The player's file on the phone. Guests have none, so nothing of theirs can go online. */
+export function syncStore(playerId: string): SqliteStore | null {
+  if (playerId === GUEST) return null;
   let store = open.get(playerId);
   if (!store) {
     store = new SqliteStore(openDatabaseSync(`territory-${playerId.replace(/\W/g, '')}.db`));

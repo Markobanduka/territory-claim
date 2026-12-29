@@ -217,6 +217,16 @@ export class Recorder {
     this.emit({ summary: null });
   }
 
+  /** True when this player's map is open and no walk is holding part of it in memory. */
+  isFree(playerId: string) {
+    return this.playerId === playerId && !this.painter;
+  }
+
+  /** Shows ground that arrived from another phone. */
+  refresh() {
+    this.emit({ version: this.state.version + 1 });
+  }
+
   /** Painted ground near a spot, for drawing. */
   paintedAround(spot: LngLat): Painted {
     if (!this.store) return nothing;

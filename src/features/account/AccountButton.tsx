@@ -6,6 +6,7 @@ import { Mascot } from '@/components/Mascot';
 import { Sheet, SheetText } from '@/components/Sheet';
 import { Button } from '@/features/auth/controls';
 import { useSession } from '@/features/auth/session';
+import { SyncCard } from '@/features/sync/SyncCard';
 import { recorder } from '@/features/walk/recorder';
 import { useWalk } from '@/features/walk/useWalk';
 import { colors } from '@/theme';
@@ -61,6 +62,7 @@ function AccountPanel({ onClose, children }: { onClose: () => void; children?: R
           : `Signed in as ${user?.primaryEmailAddress?.emailAddress ?? 'your account'}.`}
         error={failed ? 'We couldn’t sign you out. Check your connection and try again.' : null}
       />
+      {!guest && playerId && <SyncCard playerId={playerId} walking={walking} />}
       {children}
       {walking && <SheetText body={guest ? 'Signing in ends your walk, and guest progress isn’t kept.' : 'Signing out finishes your walk and saves it.'} />}
       <Button label={guest ? 'Sign in' : 'Sign out'} variant={guest ? 'accent' : 'solid'} onPress={onLeave} busy={leaving} />

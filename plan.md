@@ -41,10 +41,10 @@ Starting values to tune on recorded walks:
 - **Check:** an hour's walk, locked and in airplane mode, has no unexplained gaps. A restart mid-walk loses nothing already recorded. Paint stays smooth, and a saved area works without internet.
 
 ### Phase 4: Sync and accounts
-- Create the Supabase tables `walks`, `walk_points` and `painted_squares`. Each player can reach only their own rows.
-- Upload in the background with retries, add the Wi-Fi-only setting, and restore the map on a new phone.
-- Keep the map and tracking available when a sign-in expires, and warn before signing out with unsynced walks.
-- Delete raw points after 30 days, and add in-app account deletion.
+- **Connected, not yet proven on the phone:** Supabase tables `walks`, `walk_tracks` and `painted_squares` (`supabase/migrations`). Each player can reach only their own rows, using their Clerk sign-in.
+- **Connected, not yet proven on the phone:** when the app is running on Wi-Fi and no walk is going, finished walks and painted ground are uploaded, with retries. GPS readings leave the phone only once the server confirms it holds all of them. The painted map stays on the phone so it shows without internet and repeat streets still earn nothing.
+- **Connected, not yet proven on the phone:** restoring on a new phone, merging two phones on one account, and deleting raw readings from the server after 30 days.
+- **Still to do:** upload while the app is closed (needs a new build), keep the map available when a sign-in expires, and in-app account deletion.
 - **Check:** uploading a walk twice changes nothing, one account can't read another's data, and a fresh install restores the same map and score.
 
 ### Phase 5: Hardening
@@ -78,7 +78,7 @@ The app name also sets the permanent store ID, which can't change after publishi
 - **GPS:** filtered and smoothed, never snapped to streets, so both sides of a wide street can be painted.
 - **Score:** 1 point per 100 m², always calculated from total painted area, so repeat walks and repeated uploads can't add points. The score shows points with total distance walked under them, and distance does count repeated streets.
 - **Guests:** progress lives in memory only. It is never saved or uploaded, and it ends when the app closes or the guest signs in.
-- **Sync:** over any connection, with a Wi-Fi-only setting. Map downloads use Wi-Fi by default.
+- **Sync:** on Wi-Fi only. Map downloads use Wi-Fi by default.
 - **Expired sign-in:** the map and tracking keep working, and only sync pauses.
 - **Privacy:** the painted map is kept permanently, raw GPS points are deleted from the server after 30 days and from the phone once synced, and players can delete their account in the app.
 - **Audience:** ages 13+, English only, metric units.

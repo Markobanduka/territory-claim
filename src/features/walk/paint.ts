@@ -70,6 +70,12 @@ export function paintStroke({ from, to }: Stroke, load: SquareSource): { changed
   return { changed, addedM2 };
 }
 
+/** Everything painted in either copy of a square. */
+export function mergeSquare(a: Square, b: Square): Square {
+  const paths = C.simplifyPaths(C.union(a.paths, b.paths, C.FillRule.NonZero), SIMPLIFY_CM, true);
+  return { key: a.key, paths, areaM2: C.areaPaths(paths) / 10_000 };
+}
+
 type Shape = GeoJSON.Feature<GeoJSON.MultiPolygon>;
 const shapes = new WeakMap<Square, Shape>(); // only the square underfoot changes between readings
 
