@@ -17,7 +17,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,9 +38,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Brush needs your location to show you on the map and paint the streets you walk.",
-          "locationAlwaysAndWhenInUsePermission": "Brush needs your location to show you on the map and paint the streets you walk."
+          "locationAlwaysAndWhenInUsePermission": "Brush needs your location to show you on the map and paint the streets you walk.",
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "scheme": "territoryclaim",
     "experiments": {

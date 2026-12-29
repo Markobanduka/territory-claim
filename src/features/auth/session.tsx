@@ -9,6 +9,8 @@ export type SessionStatus = 'loading' | 'signedOut' | 'guest' | 'signedIn';
 
 type Session = {
   status: SessionStatus;
+  /** Whose map to open: the account's id, or 'guest'. */
+  playerId: string | null;
   playAsGuest: () => void;
   /** Ends a guest session or signs the player out. */
   leave: () => Promise<void>;
@@ -20,7 +22,7 @@ const LOAD_TIMEOUT_MS = 4000;
 const SessionContext = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const { isLoaded, isSignedIn, signOut } = useAuth();
+  const { isLoaded, isSignedIn, userId, signOut } = useAuth();
   const [guest, setGuest] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -38,13 +40,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         ? 'signedOut'
         : 'loading';
 
+  const playerId = isSignedIn ? userId : guest ? 'guest' : null;
+
   const playAsGuest = useCallback(() => setGuest(true), []);
   const leave = useCallback(async () => {
     if (isSignedIn) await signOut();
     setGuest(false);
   }, [isSignedIn, signOut]);
 
-  const value = useMemo(() => ({ status, playAsGuest, leave }), [status, playAsGuest, leave]);
+  const value = useMemo(() => ({ status, playerId, playAsGuest, leave }), [status, playerId, playAsGuest, leave]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

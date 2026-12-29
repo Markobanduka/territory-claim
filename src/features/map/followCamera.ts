@@ -5,10 +5,10 @@
 export type LngLat = [longitude: number, latitude: number];
 export type CameraView = { center: LngLat; zoom: number; bearing: number; pitch: number };
 
-export const MIN_ZOOM = 16;
+export const MIN_ZOOM = 14.5; // about 3 km across, to look over painted ground
 export const MAX_ZOOM = 19;
 const START_ZOOM = 17.8;
-const FLAT_PITCH = 48; // furthest out, more of a map
+const FLAT_PITCH = 35; // furthest out, more of a map
 const LOW_PITCH = 60; // close up, more of a street view; the native map's limit
 const TELEPORT_M = 150;
 const SPIN_DECAY = 5; // per second
@@ -26,7 +26,7 @@ export function metresPerPoint(latitude: number, zoom: number) {
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const pitchFor = (zoom: number) => FLAT_PITCH + (LOW_PITCH - FLAT_PITCH) * clamp((zoom - MIN_ZOOM) / 1.5, 0, 1);
+const pitchFor = (zoom: number) => FLAT_PITCH + (LOW_PITCH - FLAT_PITCH) * clamp((zoom - MIN_ZOOM) / 3, 0, 1);
 /** Signed shortest turn, in degrees. */
 const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 

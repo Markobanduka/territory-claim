@@ -1,20 +1,38 @@
-import { Camera, Map, type CameraRef } from '@maplibre/maplibre-react-native';
-import { useImperativeHandle, useRef, type Ref } from 'react';
+import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
+import { useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { MAX_ZOOM, MIN_ZOOM, type CameraView } from './followCamera';
-import { mapStyle } from './mapStyle';
+import type { Painted } from '@/features/walk/walkRecorder';
+import { colors } from '@/theme';
+import { MAX_ZOOM, MIN_ZOOM, type CameraView, type LngLat } from './followCamera';
+import { ABOVE_PAINT, buildMapStyle } from './mapStyle';
 
 export type CityMapRef = { show: (view: CameraView) => void };
 export type CityMapProps = {
   ref: Ref<CityMapRef>;
   initialView: CameraView;
+  /** Map version to show, or null for the latest. */
+  tiles: string | null;
+  /** Ground painted before this walk, and by it. */
+  settled: Painted;
+  live: Painted;
+  route: LngLat[][];
   onLoad: () => void;
   onError: () => void;
 };
 
+const routeShape = (route: LngLat[][]): GeoJSON.Feature<GeoJSON.MultiLineString> => ({
+  type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: route.filter((part) => part.length > 1) },
+});
+// The outline hides hairlines where two map squares meet.
+const paintFill = { 'fill-color': colors.paint } as const;
+const paintEdge = { 'line-color': colors.paint, 'line-width': 1.5 } as const;
+// Drawn again over the buildings, so painted ground reads as one piece.
+const paintVeil = { 'fill-color': colors.paint, 'fill-opacity': 0.45, 'fill-antialias': false } as const;
+const routeLine = { 'line-color': colors.boot, 'line-width': 3 } as const;
+
 /** The 3D city. It takes no touches itself; the screen above it drives the camera. */
-export function CityMap({ ref, initialView, onLoad, onError }: CityMapProps) {
+export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad, onError }: CityMapProps) {
   const camera = useRef<CameraRef>(null);
   useImperativeHandle(ref, () => ({
     show: (view) => {
@@ -26,10 +44,13 @@ export function CityMap({ ref, initialView, onLoad, onError }: CityMapProps) {
     },
   }), []);
 
+  const style = useMemo(() => buildMapStyle(tiles), [tiles]);
+  const trail = useMemo(() => routeShape(route), [route]);
+
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle={mapStyle}
+      mapStyle={style}
       dragPan={false}
       touchZoom={false}
       doubleTapZoom={false}
@@ -43,6 +64,19 @@ export function CityMap({ ref, initialView, onLoad, onError }: CityMapProps) {
       onDidFinishLoadingMap={onLoad}
       onDidFailLoadingMap={onError}>
       <Camera ref={camera} initialViewState={initialView} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} />
+      <GeoJSONSource id="settled" data={settled}>
+        <Layer id="settled-fill" type="fill" paint={paintFill} beforeId={ABOVE_PAINT} />
+        <Layer id="settled-edge" type="line" paint={paintEdge} beforeId={ABOVE_PAINT} />
+        <Layer id="settled-veil" type="fill" paint={paintVeil} />
+      </GeoJSONSource>
+      <GeoJSONSource id="live" data={live}>
+        <Layer id="live-fill" type="fill" paint={paintFill} beforeId={ABOVE_PAINT} />
+        <Layer id="live-edge" type="line" paint={paintEdge} beforeId={ABOVE_PAINT} />
+        <Layer id="live-veil" type="fill" paint={paintVeil} />
+      </GeoJSONSource>
+      <GeoJSONSource id="route" data={trail}>
+        <Layer id="route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={routeLine} />
+      </GeoJSONSource>
     </Map>
   );
 }

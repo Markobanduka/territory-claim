@@ -20,31 +20,25 @@ before the next begins.
 - Nothing is recorded or painted yet.
 - **Check:** on the phone, the prompt appears, Brush stands in the right place, follows a short walk, and the map moves smoothly.
 
-### Phase 1: Walk recorder
-- Add Start/Stop and Android's ongoing "recording" notification.
-- Save every GPS reading to SQLite before any processing, in a separate database per account. Guests use memory only.
-- Detect an interrupted walk on reopening and offer to resume.
-- Show recording details on a plain debug screen for now.
-- **Check:** an hour's walk, locked and in airplane mode, has no unexplained gaps. A restart mid-walk loses nothing already recorded.
+### Phases 1–3: Record, paint and save the map (built together, not yet proven on real walks)
+- **Recorder:** Start and Finish, with Android's ongoing notification while recording. Every GPS reading is saved to SQLite before anything else happens to it, in a separate file per account. Guests use memory only.
+- **Interrupted walks:** a walk that is still running carries on by itself when the app reopens. One that was cut off can be resumed or finished.
+- **Painting:** standalone code with no screen or phone dependencies, using `clipper2-ts`. The map is stored in squares about 400 m wide. A walk can always be repainted from its saved readings.
+- **Map:** paint, points and route update live, with a summary at the end.
+- **Offline map:** a button saves about 5 km around the player. The saved area is tied to one map version, and refreshes on Wi-Fi when a new version comes out (about weekly).
+- **Still to do:** walk history, and automatic Wi-Fi-only downloads as a setting.
 
-### Phase 2: Painting engine
-- Build it as standalone code with no screen or phone dependencies, using `clipper2-ts`.
-- Store the map in squares a few hundred metres wide.
-- Tune these starting values on recorded walks:
+Starting values to tune on recorded walks:
 
 | Rule | Starting value |
 |---|---|
 | Ignore readings less accurate than | 25 m |
-| Treat as standing still | under 3 m of movement |
-| Join a gap if | under 60 s and at a walkable speed |
-| Pause painting | above 20 km/h for 15 s |
+| Treat as standing still | under 3 m of movement, or half the reading's own uncertainty if larger |
+| Join a gap if | under 60 s, or under 30 m, and at a walkable speed |
+| Leave out | anything above 20 km/h; painting pauses fully after 15 s of it |
 
-- **Check:** automated tests cover repeat streets (0 points), both sides of a wide street, crossing squares, gaps, drift and driving. Real walks look right when replayed.
-
-### Phase 3: Map and walk screens
-- Paint and score live in cobalt on the existing map during a walk, then show a summary and walk history.
-- Save the surrounding map for offline use.
-- **Check:** paint stays smooth on the phone during a long walk, and a saved area works in airplane mode.
+- **Automated tests** (`npm test`) cover repeat streets, wide streets, crossing squares, gaps, drift, driving, crashes, restarts and switching accounts.
+- **Check:** an hour's walk, locked and in airplane mode, has no unexplained gaps. A restart mid-walk loses nothing already recorded. Paint stays smooth, and a saved area works without internet.
 
 ### Phase 4: Sync and accounts
 - Create the Supabase tables `walks`, `walk_points` and `painted_squares`. Each player can reach only their own rows.

@@ -3,11 +3,10 @@ import Animated, { useAnimatedStyle, useReducedMotion, type CSSAnimationKeyframe
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { Mascot } from '@/components/Mascot';
+import { BRUSH_RADIUS_M } from '@/features/walk/paint';
 import { colors } from '@/theme';
 import { metresPerPoint, type CameraView } from './followCamera';
 
-/** Radius the player claims around themselves. */
-export const BRUSH_RADIUS_M = 10;
 const DISC = 200; // drawn size; scaled to true ground size below
 const FOX = 104;
 

@@ -1,6 +1,5 @@
 import * as Location from 'expo-location';
-import { useNetworkState } from 'expo-network';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,15 +8,23 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Mascot } from '@/components/Mascot';
 import { AccountButton } from '@/features/account/AccountButton';
 import { usePlayerPosition, type PlayerPosition } from '@/features/location/usePlayerPosition';
+import { squareAt } from '@/features/walk/paint';
+import { recorder } from '@/features/walk/recorder';
+import { useWalk } from '@/features/walk/useWalk';
+import { ScoreChip, WalkControls } from '@/features/walk/WalkControls';
 import { colors, fonts } from '@/theme';
 import { CityMap, type CityMapRef } from './CityMap';
 import type { CameraView } from './followCamera';
+import { OfflineMapCard } from './OfflineMapCard';
 import { PlayerAvatar } from './PlayerAvatar';
 import { useCityCamera } from './useCityCamera';
+import { useOfflineMap } from './useOfflineMap';
 
 const PLAYER_AT = 0.64; // how far down the screen the player stands
-const ROUGH_FIX_M = 40;
+const ROUGH_FIX_M = 25; // the recorder skips anything vaguer
 const SLOW_FIX_MS = 15_000;
+
+const NO_ROUTE: never[] = [];
 
 type Size = { width: number; height: number };
 
@@ -38,11 +45,22 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
   const feet = { x: size.width / 2, y: size.height * PLAYER_AT };
   const { view, initialView, show, follow, faceNorth, touch } = useCityCamera(map, position.lngLat, feet);
   const facing = useFacing();
-  const { isConnected, isInternetReachable } = useNetworkState();
-  const offline = isConnected === false || isInternetReachable === false; // both undefined until first read
+  const offlineMap = useOfflineMap();
   const [lng, lat] = position.lngLat;
 
   useEffect(() => follow([lng, lat]), [follow, lng, lat]);
+
+  const live = useWalk((s) => s.live);
+  const route = useWalk((s) => s.walk?.route) ?? NO_ROUTE;
+  const routeLength = useWalk((s) => s.walk?.route.reduce((n, part) => n + part.length, 0) ?? 0);
+  const drawnRoute = useMemo(() => [...route], [route, routeLength]); // the recorder adds to it in place
+  const driving = useWalk((s) => s.walk?.driving ?? false);
+  const problem = useWalk((s) => s.problem);
+  const version = useWalk((s) => s.version);
+  const square = squareAt(position.lngLat);
+  const [areaX, areaY] = [square.x >> 2, square.y >> 2]; // look again about every 1.5 km
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const settled = useMemo(() => recorder.paintedAround(position.lngLat), [version, areaX, areaY]);
 
   const onLoad = useCallback(() => {
     setState('ready');
@@ -50,19 +68,22 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
   }, [show]);
   const onError = useCallback(() => setState((s) => (s === 'ready' ? s : 'failed')), []);
 
-  const notice = offline
-    ? 'No internet. Parts of the map may be missing.'
-    : state === 'failed'
-      ? 'The map couldn’t load. Check your internet connection.'
+  const notice = problem
+    ?? (driving
+      ? 'That’s faster than walking, so painting is paused.'
       : position.accuracy > ROUGH_FIX_M
-        ? 'Getting your exact spot…'
-        : null;
+        ? 'GPS is weak here. Open sky helps.'
+        : state === 'failed'
+          ? 'The map couldn’t load. Check your internet connection.'
+          : offlineMap.offline && !offlineMap.saved
+            ? 'No internet. Parts of the map may be missing.'
+            : null);
 
   return (
     <>
       {/* Taller than the screen so its centre, where the camera looks, lands on the player's feet. */}
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: feet.y * 2 }}>
-        <CityMap ref={map} initialView={initialView} onLoad={onLoad} onError={onError} />
+        <CityMap ref={map} initialView={initialView} tiles={offlineMap.tiles} settled={settled} live={live} route={drawnRoute} onLoad={onLoad} onError={onError} />
       </View>
       <Sky width={size.width} height={size.height * 0.34} />
       <View
@@ -76,16 +97,22 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
         <PlayerAvatar view={view} facing={facing} walking={position.walking} />
       </View>
 
-      <AccountButton style={{ top: insets.top + 12, left: 16 }} />
+      <AccountButton style={{ top: insets.top + 12, left: 16 }}>
+        <OfflineMapCard map={offlineMap} spot={position.lngLat} />
+      </AccountButton>
+      <View pointerEvents="none" style={[styles.score, { top: insets.top + 12 }]}><ScoreChip /></View>
       <Compass view={view} onPress={faceNorth} style={{ top: insets.top + 12, right: 16 }} />
       {notice && (
         <View pointerEvents="none" style={[styles.noticeRow, { top: insets.top + 84 }]}>
           <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
         </View>
       )}
-      <View style={[styles.credits, { bottom: Math.max(insets.bottom, 8) }]}>
-        <Credit label="© OpenMapTiles" url="https://www.openmaptiles.org/" />
-        <Credit label="© OpenStreetMap" url="https://www.openstreetmap.org/copyright" />
+      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={styles.credits}>
+          <Credit label="© OpenMapTiles" url="https://www.openmaptiles.org/" />
+          <Credit label="© OpenStreetMap" url="https://www.openstreetmap.org/copyright" />
+        </View>
+        <WalkControls />
       </View>
     </>
   );
@@ -186,7 +213,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, overflow: 'hidden',
     backgroundColor: colors.ink, color: colors.white, fontSize: 15, lineHeight: 20, textAlign: 'center',
   },
-  credits: { position: 'absolute', right: 12, flexDirection: 'row', gap: 10 },
+  score: { position: 'absolute', left: 80, right: 80, alignItems: 'center' },
+  bottom: { position: 'absolute', left: 16, right: 16, bottom: 0 },
+  credits: { flexDirection: 'row', alignSelf: 'flex-end', gap: 10 },
   credit: { fontSize: 11, lineHeight: 16, paddingVertical: 6, color: colors.ink, opacity: 0.75 },
   searching: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, backgroundColor: colors.skyLow },
   searchingTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.ink, marginTop: 12 },

@@ -1,15 +1,17 @@
 import { useUser } from '@clerk/expo';
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Mascot } from '@/components/Mascot';
+import { Sheet, SheetText } from '@/components/Sheet';
 import { Button } from '@/features/auth/controls';
 import { useSession } from '@/features/auth/session';
-import { colors, fonts } from '@/theme';
+import { recorder } from '@/features/walk/recorder';
+import { useWalk } from '@/features/walk/useWalk';
+import { colors } from '@/theme';
 
 /** Brush's face in the corner. Opens who is playing and the way out. */
-export function AccountButton({ style }: { style?: StyleProp<ViewStyle> }) {
+export function AccountButton({ style, children }: { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -22,16 +24,16 @@ export function AccountButton({ style }: { style?: StyleProp<ViewStyle> }) {
           <Mascot pose="peek" height={36} />
         </View>
       </Pressable>
-      <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <AccountPanel onClose={() => setOpen(false)} />
-      </Modal>
+      <Sheet visible={open} onClose={() => setOpen(false)}>
+        <AccountPanel onClose={() => setOpen(false)}>{children}</AccountPanel>
+      </Sheet>
     </>
   );
 }
 
-function AccountPanel({ onClose }: { onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const { status, leave } = useSession();
+function AccountPanel({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
+  const { status, playerId, leave } = useSession();
+  const walking = useWalk((s) => s.walk !== null);
   const { user } = useUser();
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -41,34 +43,29 @@ function AccountPanel({ onClose }: { onClose: () => void }) {
     setLeaving(true);
     setFailed(false);
     try {
+      await recorder.close();
       await leave(); // the session guard then swaps this whole screen for sign-in
     } catch {
+      if (playerId) await recorder.open(playerId);
       setFailed(true);
       setLeaving(false);
     }
   };
 
   return (
-    <View style={styles.modal}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" style={StyleSheet.absoluteFill} onPress={onClose} />
-      <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <View style={styles.content}>
-          <Text accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={1.4}>
-            {guest ? 'You’re playing as a guest' : 'Your account'}
-          </Text>
-          <Text style={styles.body}>
-            {guest
-              ? 'Your progress disappears when you close the app. Sign in to keep a permanent map.'
-              : `Signed in as ${user?.primaryEmailAddress?.emailAddress ?? 'your account'}.`}
-          </Text>
-          {failed && (
-            <Text role="alert" style={styles.error}>We couldn’t sign you out. Check your connection and try again.</Text>
-          )}
-          <Button label={guest ? 'Sign in' : 'Sign out'} variant={guest ? 'accent' : 'solid'} onPress={onLeave} busy={leaving} />
-          <Button label="Close" variant="plain" onPress={onClose} disabled={leaving} />
-        </View>
-      </View>
-    </View>
+    <>
+      <SheetText
+        title={guest ? 'You’re playing as a guest' : 'Your account'}
+        body={guest
+          ? 'Your progress disappears when you close the app. Sign in to keep a permanent map.'
+          : `Signed in as ${user?.primaryEmailAddress?.emailAddress ?? 'your account'}.`}
+        error={failed ? 'We couldn’t sign you out. Check your connection and try again.' : null}
+      />
+      {children}
+      {walking && <SheetText body={guest ? 'Signing in ends your walk, and guest progress isn’t kept.' : 'Signing out finishes your walk and saves it.'} />}
+      <Button label={guest ? 'Sign in' : 'Sign out'} variant={guest ? 'accent' : 'solid'} onPress={onLeave} busy={leaving} />
+      <Button label="Close" variant="plain" onPress={onClose} disabled={leaving} />
+    </>
   );
 }
 
@@ -78,10 +75,4 @@ const styles = StyleSheet.create({
     borderWidth: 3, borderColor: colors.paint, overflow: 'hidden',
   },
   face: { position: 'absolute', bottom: -2, left: 0, right: 0, alignItems: 'center' },
-  modal: { flex: 1, justifyContent: 'flex-end' },
-  panel: { backgroundColor: colors.paint, paddingHorizontal: 24, paddingTop: 24, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  content: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 14 },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.white },
-  body: { fontSize: 17, lineHeight: 24, color: colors.onPaintMuted },
-  error: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#FFE08A' },
 });

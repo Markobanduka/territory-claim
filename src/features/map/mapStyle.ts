@@ -43,10 +43,23 @@ const area = (id: string, sourceLayer: string, color: string, classes?: string[]
   paint: { 'fill-color': color },
 });
 
+export const TILE_INDEX = 'https://tiles.openfreemap.org/planet';
+/** Paint goes in just below this layer. */
+export const ABOVE_PAINT = 'over-footpath';
+
+const over = (id: string, classes: string[], width: number) => {
+  const layer = street(`over-${id}`, classes, width, c.white);
+  return { ...layer, paint: { ...layer.paint, 'line-opacity': 0.16 } } as Layer;
+};
+
+/** `tiles` pins the map to one published version, so a saved area keeps matching. Null means the latest. */
+export const worldSource = (tiles: string | null): StyleSpecification['sources'][string] =>
+  tiles ? { type: 'vector', tiles: [tiles], minzoom: 0, maxzoom: 14 } : { type: 'vector', url: TILE_INDEX };
+
 /** The unclaimed paper city: no labels, low buildings, so the player's paint is the only strong colour. */
-export const mapStyle: StyleSpecification = {
+export const buildMapStyle = (tiles: string | null): StyleSpecification => ({
   version: 8,
-  sources: { world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+  sources: { world: worldSource(tiles) },
   light: { anchor: 'viewport', position: [1.3, 215, 35], color: '#FFFCF6', intensity: 0.28 },
   layers: [
     { id: 'ground', type: 'background', paint: { 'background-color': c.block } },
@@ -78,12 +91,15 @@ export const mapStyle: StyleSpecification = {
     // Every kerb below every road, so junctions join up without lines across them.
     ...STREETS.map((s) => street(`kerb-${s.classes[0]}`, s.classes, s.width + 1.6, c.white)),
     ...STREETS.map((s) => street(`road-${s.classes[0]}`, s.classes, s.width, c.street)),
+    // Barely visible on bare ground, but they keep streets readable once painted.
+    over('footpath', FOOTPATHS, 2.4),
+    ...STREETS.map((s) => over(s.classes[0], s.classes, s.width)),
     {
       id: 'buildings',
       type: 'fill-extrusion',
       source: 'world',
       'source-layer': 'building',
-      minzoom: 14,
+      minzoom: 15.5,
       filter: ['!', ['has', 'hide_3d']],
       paint: {
         'fill-extrusion-color': c.roof,
@@ -95,4 +111,4 @@ export const mapStyle: StyleSpecification = {
       },
     },
   ],
-};
+});
