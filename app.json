@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "territory-claim",
+    "name": "Territory Claim",
     "slug": "territory-claim",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.territoryclaim.placeholder",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,6 +34,12 @@
     "scheme": "territoryclaim",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "40c6d0db-f4ff-4eb9-bcbe-c584c4f0f607"
+      }
+    },
+    "owner": "reumare"
   }
 }
