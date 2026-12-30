@@ -26,7 +26,7 @@ before the next begins.
 - **Painting:** standalone code with no screen or phone dependencies, using `clipper2-ts`. The map is stored in squares about 400 m wide. A walk can always be repainted from its saved readings.
 - **Straightening:** sideways GPS drift of up to 4 m is evened out along straight stretches, while street corners and dead ends keep their shape. The last 30 m behind the player may still shift, so they are drawn but not yet saved as paint.
 - **Map:** paint, points and route update live, with a summary at the end.
-- **Menu:** a see-through side panel with today's distance, total distance, points and painted area, plus About me (account, sync, sign out) and the offline map.
+- **Menu:** a see-through side panel with today's distance, total distance, points and painted area, plus Settings (dark mode, off by default and kept on the phone), About me (account, sync, sign out) and the offline map.
 - **Offline map:** a button saves about 5 km around the player. The saved area is tied to one map version, and refreshes on Wi-Fi when a new version comes out (about weekly).
 - **Still to do:** walk history, and automatic Wi-Fi-only downloads as a setting.
 

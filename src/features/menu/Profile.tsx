@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Mascot } from '@/components/Mascot';
 import { useSession } from '@/features/auth/session';
+import { themed } from '@/features/settings/darkMode';
 import { formatArea, formatKm, formatPoints } from '@/features/walk/format';
 import { pointsFor } from '@/features/walk/paint';
 import { recorder } from '@/features/walk/recorder';
@@ -20,6 +21,7 @@ export function Profile() {
 }
 
 function Player() {
+  const styles = useStyles();
   const { status } = useSession();
   const { user } = useUser();
   const name = status === 'guest' ? 'Guest' : user?.fullName?.replace(/\s+/g, ' ').trim() || user?.primaryEmailAddress?.emailAddress || 'Your account';
@@ -32,6 +34,7 @@ function Player() {
 }
 
 function Totals() {
+  const styles = useStyles();
   const metres = useWalk((s) => s.totalMetres);
   const area = useWalk((s) => s.totalM2);
   return (
@@ -45,6 +48,7 @@ function Totals() {
 }
 
 function Total({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.total}>
       <Text style={styles.label}>{label}</Text>
@@ -59,13 +63,13 @@ export const Face = ({ height, style }: { height: number; style: ViewStyle }) =>
   </View>
 );
 
-const styles = StyleSheet.create({
+const useStyles = themed((c) => StyleSheet.create({
   player: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   portrait: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.sky, overflow: 'hidden' },
   portraitFace: { position: 'absolute', bottom: -2, left: 0, right: 0, alignItems: 'center' },
-  name: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.ink },
-  totals: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255, 255, 255, 0.55)' },
+  name: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '700', color: c.text },
+  totals: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, backgroundColor: c.glassCard },
   total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, paddingVertical: 10 },
-  label: { fontSize: 16, lineHeight: 22, color: colors.ink },
-  value: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.paintDeep, fontVariant: ['tabular-nums'] },
-});
+  label: { fontSize: 16, lineHeight: 22, color: c.text },
+  value: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: c.paintText, fontVariant: ['tabular-nums'] },
+}));

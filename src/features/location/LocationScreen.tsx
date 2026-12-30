@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/Mascot';
 import { MenuButton } from '@/features/menu/MenuButton';
+import { themed } from '@/features/settings/darkMode';
 import { buildCity } from '@/features/auth/cityProjection';
 import { Button } from '@/features/auth/controls';
 import { PaintedCity, PaintEdge } from '@/features/auth/PaintedCity';
@@ -47,6 +48,7 @@ const COPY: Record<Props['access'], { title: string; body: string; action: strin
 };
 
 export function LocationScreen({ access, asking, declined, onTurnOn }: Props) {
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [stage, setStage] = useState(height * 0.65);
@@ -86,12 +88,12 @@ export function LocationScreen({ access, asking, declined, onTurnOn }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paint },
-  stage: { flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: colors.sky },
-  panel: { marginTop: -1, flexGrow: 0, flexShrink: 1, backgroundColor: colors.paint },
+const useStyles = themed((c) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.panel },
+  stage: { flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: c.sky },
+  panel: { marginTop: -1, flexGrow: 0, flexShrink: 1, backgroundColor: c.panel },
   content: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 16 },
   title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 37, color: colors.white },
   body: { fontSize: 17, lineHeight: 24, color: colors.onPaintMuted },
   note: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#FFE08A' },
-});
+}));

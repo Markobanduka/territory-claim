@@ -3,6 +3,7 @@ import { useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { Painted } from '@/features/walk/walkRecorder';
+import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
 import { MAX_ZOOM, MIN_ZOOM, type CameraView, type LngLat } from './followCamera';
 import { ABOVE_PAINT, buildMapStyle } from './mapStyle';
@@ -25,10 +26,10 @@ const routeShape = (route: LngLat[][]): GeoJSON.Feature<GeoJSON.MultiLineString>
   type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: route.filter((part) => part.length > 1) },
 });
 // The outline hides hairlines where two map squares meet.
-const paintFill = { 'fill-color': colors.paint } as const;
-const paintEdge = { 'line-color': colors.paint, 'line-width': 1.5 } as const;
+const fillOf = (color: string) => ({ 'fill-color': color }) as const;
+const edgeOf = (color: string) => ({ 'line-color': color, 'line-width': 1.5 }) as const;
 // Drawn again over the buildings, so painted ground reads as one piece.
-const paintVeil = { 'fill-color': colors.paint, 'fill-opacity': 0.45, 'fill-antialias': false } as const;
+const veilOf = (color: string, opacity: number) => ({ 'fill-color': color, 'fill-opacity': opacity, 'fill-antialias': false }) as const;
 const routeLine = { 'line-color': colors.boot, 'line-width': 3 } as const;
 
 /** The 3D city. It takes no touches itself; the screen above it drives the camera. */
@@ -44,11 +45,14 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
     },
   }), []);
 
-  const style = useMemo(() => buildMapStyle(tiles), [tiles]);
+  const palette = usePalette();
+  const style = useMemo(() => buildMapStyle(tiles, palette), [tiles, palette]);
+  const [paintFill, paintEdge, paintVeil] = useMemo(() => [fillOf(palette.paint), edgeOf(palette.paint), veilOf(palette.paint, palette.veil)], [palette]);
   const trail = useMemo(() => routeShape(route), [route]);
 
   return (
     <Map
+      key={palette.block} // a fresh map for day and night, so paint is never lost while styles swap
       style={StyleSheet.absoluteFill}
       mapStyle={style}
       dragPan={false}

@@ -1,12 +1,13 @@
 import { Text } from 'react-native';
 
 import { Button } from '@/features/auth/controls';
-import { GlassCard, glass } from '@/features/menu/glass';
+import { GlassCard, useGlass } from '@/features/menu/glass';
 import type { LngLat } from './followCamera';
 import type { OfflineMap } from './useOfflineMap';
 
 /** Saves the streets around the player, so walks don't need mobile data. */
 export function OfflineMapCard({ map, spot }: { map: OfflineMap; spot: LngLat }) {
+  const glass = useGlass();
   const { saved, progress, failed, offline, onMobileData, save } = map;
   const saving = progress !== null;
   const status = failed

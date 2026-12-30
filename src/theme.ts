@@ -1,3 +1,4 @@
+/** Fixed colours: the mascot, buttons, and text on them. For anything that changes at night, use a palette. */
 export const colors = {
   ink: '#14183D',
   paint: '#2742E8',
@@ -24,5 +25,67 @@ export const colors = {
   water: '#9EDBDD',
   rail: '#C3BFD0',
 } as const;
+
+export const day = {
+  veil: 0.45, // how strongly paint shows over the buildings standing on it
+  text: colors.ink,
+  surface: colors.white, // round buttons and the score over the map
+  paint: colors.paint,
+  paintText: colors.paint,
+  panel: colors.paint, // big painted panels, always with white text
+  notice: colors.ink,
+  problem: '#A3230F',
+  needle: colors.street,
+  glass: 'rgba(255, 255, 255, 0.68)', // enough to read the text over any map
+  glassCard: 'rgba(255, 255, 255, 0.55)',
+  glassEdge: 'rgba(255, 255, 255, 0.95)',
+  dim: 'rgba(20, 24, 61, 0.1)',
+  sky: colors.sky,
+  skyLow: colors.skyLow,
+  sun: colors.sun,
+  street: colors.street,
+  kerb: colors.white,
+  block: colors.block,
+  roof: colors.roof,
+  wallLight: colors.wallLight,
+  wallDark: colors.wallDark,
+  park: colors.park,
+  wood: colors.wood,
+  water: colors.water,
+  rail: colors.rail,
+  light: '#FFFCF6',
+};
+export type Palette = Record<Exclude<keyof typeof day, 'veil'>, string> & { veil: number };
+
+/** The same city after sunset. Paint is a little brighter, so it glows. */
+export const night: Palette = {
+  veil: 0.65,
+  text: '#F1F2FF',
+  surface: '#20264F',
+  paint: '#4862FF',
+  paintText: '#B4C0FF',
+  panel: '#26318F',
+  notice: '#343C78',
+  problem: '#FFB0A3',
+  needle: '#8A93C6',
+  glass: 'rgba(16, 20, 48, 0.62)',
+  glassCard: 'rgba(200, 208, 255, 0.12)',
+  glassEdge: 'rgba(200, 208, 255, 0.3)',
+  dim: 'rgba(5, 7, 24, 0.2)',
+  sky: '#0D1130',
+  skyLow: '#232A5E',
+  sun: '#F3EFD8',
+  street: '#323A69',
+  kerb: '#454E85',
+  block: '#171C3C',
+  roof: '#2B3260',
+  wallLight: '#232A54',
+  wallDark: '#1B2146',
+  park: '#1C3D40',
+  wood: '#183537',
+  water: '#154A68',
+  rail: '#454B72',
+  light: '#C9D0FF',
+};
 
 export const fonts = { display: 'BagelFatOne' } as const;

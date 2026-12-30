@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef } from 'react';
 import { View, type HostInstance } from 'react-native';
 
+import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
 import type { CityMapProps, CityMapRef } from './CityMap';
 import type { CameraView, LngLat } from './followCamera';
@@ -29,6 +30,7 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
     },
   }), []);
 
+  const palette = usePalette();
   const shapes = useRef({ settled, live, route: routeShape(route) });
   useEffect(() => {
     shapes.current = { settled, live, route: routeShape(route) };
@@ -42,7 +44,7 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
         if (gone) return;
         gl.setWorkerUrl(URL.createObjectURL(new Blob([`import "${LIB}/maplibre-gl-worker.mjs"`], { type: 'text/javascript' })));
         const m = new gl.Map({
-          container: host.current, style: buildMapStyle(tiles), ...latest.current,
+          container: host.current, style: buildMapStyle(tiles, palette), ...latest.current,
           maxPitch: 60, interactive: false, attributionControl: false,
         });
         map.current = m;
@@ -51,9 +53,9 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
             m.addSource(id, { type: 'geojson', data: shapes.current[id as 'live'] });
             if (id === 'route') m.addLayer({ id, type: 'line', source: id, paint: { 'line-color': colors.boot, 'line-width': 3 } });
             else {
-              m.addLayer({ id, type: 'fill', source: id, paint: { 'fill-color': colors.paint } }, ABOVE_PAINT);
-              m.addLayer({ id: `${id}-edge`, type: 'line', source: id, paint: { 'line-color': colors.paint, 'line-width': 1.5 } }, ABOVE_PAINT);
-              m.addLayer({ id: `${id}-veil`, type: 'fill', source: id, paint: { 'fill-color': colors.paint, 'fill-opacity': 0.45, 'fill-antialias': false } });
+              m.addLayer({ id, type: 'fill', source: id, paint: { 'fill-color': palette.paint } }, ABOVE_PAINT);
+              m.addLayer({ id: `${id}-edge`, type: 'line', source: id, paint: { 'line-color': palette.paint, 'line-width': 1.5 } }, ABOVE_PAINT);
+              m.addLayer({ id: `${id}-veil`, type: 'fill', source: id, paint: { 'fill-color': palette.paint, 'fill-opacity': palette.veil, 'fill-antialias': false } });
             }
           }
           onLoad();
@@ -66,7 +68,7 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
       map.current?.remove();
       map.current = null;
     };
-  }, [tiles, onLoad, onError]);
+  }, [tiles, palette, onLoad, onError]);
 
   return <View ref={host} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />;
 }

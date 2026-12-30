@@ -1,6 +1,6 @@
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 
-import { colors as c } from '@/theme';
+import { colors, type Palette } from '@/theme';
 
 type Layer = StyleSpecification['layers'][number];
 type Width = Extract<Layer, { type: 'line' }>['paint'];
@@ -48,7 +48,7 @@ export const TILE_INDEX = 'https://tiles.openfreemap.org/planet';
 export const ABOVE_PAINT = 'over-footpath';
 
 const over = (id: string, classes: string[], width: number) => {
-  const layer = street(`over-${id}`, classes, width, c.white);
+  const layer = street(`over-${id}`, classes, width, colors.white);
   return { ...layer, paint: { ...layer.paint, 'line-opacity': 0.16 } } as Layer;
 };
 
@@ -57,10 +57,10 @@ export const worldSource = (tiles: string | null): StyleSpecification['sources']
   tiles ? { type: 'vector', tiles: [tiles], minzoom: 0, maxzoom: 14 } : { type: 'vector', url: TILE_INDEX };
 
 /** The unclaimed paper city: no labels, low buildings, so the player's paint is the only strong colour. */
-export const buildMapStyle = (tiles: string | null): StyleSpecification => ({
+export const buildMapStyle = (tiles: string | null, c: Palette): StyleSpecification => ({
   version: 8,
   sources: { world: worldSource(tiles) },
-  light: { anchor: 'viewport', position: [1.3, 215, 35], color: '#FFFCF6', intensity: 0.28 },
+  light: { anchor: 'viewport', position: [1.3, 215, 35], color: c.light, intensity: 0.28 },
   layers: [
     { id: 'ground', type: 'background', paint: { 'background-color': c.block } },
     area('grass', 'landcover', c.park, ['grass']),
@@ -89,7 +89,7 @@ export const buildMapStyle = (tiles: string | null): StyleSpecification => ({
     street('footpath', FOOTPATHS, 2.4, c.street),
     { ...street('pedestrian', FOOTPATHS, 7, c.street), filter: ['==', ['get', 'subclass'], 'pedestrian'] } as Layer,
     // Every kerb below every road, so junctions join up without lines across them.
-    ...STREETS.map((s) => street(`kerb-${s.classes[0]}`, s.classes, s.width + 1.6, c.white)),
+    ...STREETS.map((s) => street(`kerb-${s.classes[0]}`, s.classes, s.width + 1.6, c.kerb)),
     ...STREETS.map((s) => street(`road-${s.classes[0]}`, s.classes, s.width, c.street)),
     // Barely visible on bare ground, but they keep streets readable once painted.
     over('footpath', FOOTPATHS, 2.4),

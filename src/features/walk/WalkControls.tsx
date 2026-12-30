@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Mascot } from '@/components/Mascot';
 import { Sheet, SheetText } from '@/components/Sheet';
 import { Button } from '@/features/auth/controls';
+import { themed } from '@/features/settings/darkMode';
 import { colors, fonts } from '@/theme';
 import { formatArea, formatClock, formatDistance, formatPoints, formatTime } from './format';
 import { pointsFor } from './paint';
@@ -12,6 +13,7 @@ import { useWalk } from './useWalk';
 
 /** Lifetime points, from painted ground, and lifetime distance, from every walk. */
 export function ScoreChip() {
+  const styles = useStyles();
   const totalM2 = useWalk((s) => s.totalM2);
   const totalMetres = useWalk((s) => s.totalMetres);
   const points = pointsFor(totalM2);
@@ -24,6 +26,7 @@ export function ScoreChip() {
 }
 
 export function WalkControls() {
+  const styles = useStyles();
   const phase = useWalk((s) => s.phase);
   const walk = useWalk((s) => s.walk);
   const summary = useWalk((s) => s.summary);
@@ -89,6 +92,7 @@ function Timer({ since }: { since: number }) {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.stat}>
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>{value}</Text>
@@ -97,15 +101,15 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  chip: { alignItems: 'center', justifyContent: 'center', minHeight: 56, paddingHorizontal: 18, borderRadius: 28, backgroundColor: colors.white },
-  chipPoints: { fontFamily: fonts.display, fontSize: 19, lineHeight: 23, color: colors.paint },
-  chipDistance: { fontSize: 13, lineHeight: 17, color: colors.ink, fontVariant: ['tabular-nums'] },
-  panel: { gap: 14, padding: 16, borderRadius: 28, backgroundColor: colors.paint },
+const useStyles = themed((c) => StyleSheet.create({
+  chip: { alignItems: 'center', justifyContent: 'center', minHeight: 56, paddingHorizontal: 18, borderRadius: 28, backgroundColor: c.surface },
+  chipPoints: { fontFamily: fonts.display, fontSize: 19, lineHeight: 23, color: c.paintText },
+  chipDistance: { fontSize: 13, lineHeight: 17, color: c.text, fontVariant: ['tabular-nums'] },
+  panel: { gap: 14, padding: 16, borderRadius: 28, backgroundColor: c.panel },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1 },
   value: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.white, fontVariant: ['tabular-nums'] },
   label: { fontSize: 14, lineHeight: 19, color: colors.onPaintMuted },
   // Brush's paint-dipped tail would vanish against the panel.
   cheer: { alignSelf: 'center', alignItems: 'center', width: 190, height: 178, paddingTop: 16, borderRadius: 28, backgroundColor: colors.sky },
-});
+}));

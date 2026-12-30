@@ -5,6 +5,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
 import type { City } from './cityProjection';
 
@@ -14,6 +15,7 @@ type Props = { city: City; width: number; height: number };
 
 /** The unclaimed paper city, with one walked trail painted into it. Decorative. */
 export const PaintedCity = memo(function PaintedCity({ city, width, height }: Props) {
+  const c = usePalette();
   const reduced = useReducedMotion();
   const hidden = useSharedValue(reduced ? 0 : 1);
 
@@ -31,12 +33,12 @@ export const PaintedCity = memo(function PaintedCity({ city, width, height }: Pr
       city.buildings.map((b) => (
         <G key={b.key}>
           {b.walls.map((w) => (
-            <Path key={w.d} d={w.d} fill={w.dark ? colors.wallDark : colors.wallLight} />
+            <Path key={w.d} d={w.d} fill={w.dark ? c.wallDark : c.wallLight} />
           ))}
-          <Path d={b.roof} fill={colors.roof} />
+          <Path d={b.roof} fill={c.roof} />
         </G>
       )),
-    [city],
+    [city, c],
   );
 
   return (
@@ -44,14 +46,14 @@ export const PaintedCity = memo(function PaintedCity({ city, width, height }: Pr
       <Svg {...size} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.sky} />
-            <Stop offset="1" stopColor={colors.skyLow} />
+            <Stop offset="0" stopColor={c.sky} />
+            <Stop offset="1" stopColor={c.skyLow} />
           </LinearGradient>
         </Defs>
         <Rect width={width} height={city.horizon + 1} fill="url(#sky)" />
-        <Circle cx={width * 0.76} cy={city.horizon - 4} r={width * 0.13} fill={colors.sun} />
-        <Rect y={city.horizon} width={width} height={height - city.horizon} fill={colors.street} />
-        <Path d={city.blocks} fill={colors.block} />
+        <Circle cx={width * 0.76} cy={city.horizon - 4} r={width * 0.13} fill={c.sun} />
+        <Rect y={city.horizon} width={width} height={height - city.horizon} fill={c.street} />
+        <Path d={city.blocks} fill={c.block} />
       </Svg>
 
       <Animated.View style={[styles.wipe, size, wipe]}>
@@ -62,7 +64,7 @@ export const PaintedCity = memo(function PaintedCity({ city, width, height }: Pr
                 <Path d={city.trail} />
               </ClipPath>
             </Defs>
-            <Path d={city.trail} fill={colors.paint} />
+            <Path d={city.trail} fill={c.paint} />
             <Path d={city.blocks} fill={colors.paintLight} clipPath="url(#trail)" />
           </Svg>
         </Animated.View>
@@ -71,8 +73,8 @@ export const PaintedCity = memo(function PaintedCity({ city, width, height }: Pr
       <Svg {...size} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.skyLow} stopOpacity="1" />
-            <Stop offset="1" stopColor={colors.skyLow} stopOpacity="0" />
+            <Stop offset="0" stopColor={c.skyLow} stopOpacity="1" />
+            <Stop offset="1" stopColor={c.skyLow} stopOpacity="0" />
           </LinearGradient>
         </Defs>
         {buildings}
@@ -91,9 +93,10 @@ export const EDGE = 26; // height of the paint's wavy top edge
 
 /** The wavy top of a painted panel, laid over the bottom of the scene. */
 export function PaintEdge({ width }: { width: number }) {
+  const c = usePalette();
   return (
     <Svg width={width} height={EDGE + 1} viewBox="0 0 390 27" preserveAspectRatio="none" style={styles.edge}>
-      <Path d="M0 14 C34 2 66 4 100 12 C140 21 168 6 206 5 C246 4 262 20 300 18 C336 16 356 4 390 9 V27 H0 Z" fill={colors.paint} />
+      <Path d="M0 14 C34 2 66 4 100 12 C140 21 168 6 206 5 C246 4 262 20 300 18 C336 16 356 4 390 9 V27 H0 Z" fill={c.panel} />
     </Svg>
   );
 }

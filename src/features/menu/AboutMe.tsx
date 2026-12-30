@@ -7,11 +7,12 @@ import { useSession } from '@/features/auth/session';
 import { SyncCard } from '@/features/sync/SyncCard';
 import { recorder } from '@/features/walk/recorder';
 import { useWalk } from '@/features/walk/useWalk';
-import { GlassCard, glass } from './glass';
+import { GlassCard, useGlass } from './glass';
 import { Profile } from './Profile';
 
 /** Who is playing, what they've walked, whether their progress is safe, and the way out. */
 export function AboutMe() {
+  const glass = useGlass();
   const { status, playerId, leave } = useSession();
   const { user } = useUser();
   const walking = useWalk((s) => s.walk !== null);

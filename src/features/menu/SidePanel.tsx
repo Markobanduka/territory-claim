@@ -4,6 +4,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { themed } from '@/features/settings/darkMode';
+
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const OPEN_MS = 280;
 const CLOSE_MS = 200;
@@ -16,6 +18,7 @@ type Props = { visible: boolean; onClose: () => void; /** The back button. Close
  * window of their own, with its own size and status bar colours. Slides away on a swipe, a tap beside it, or back.
  */
 export function SidePanel({ visible, onClose, onBack = onClose, children }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const width = Math.min(useWindowDimensions().width * 0.84, 360);
   const still = useReducedMotion();
@@ -90,13 +93,13 @@ export function SidePanel({ visible, onClose, onBack = onClose, children }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((c) => StyleSheet.create({
   over: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 10 },
-  dim: { backgroundColor: 'rgba(20, 24, 61, 0.1)' },
+  dim: { backgroundColor: c.dim },
   panel: {
     position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.68)', // enough to read the text over any map
+    backgroundColor: c.glass,
     borderTopRightRadius: 28, borderBottomRightRadius: 28,
-    borderRightWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.95)',
+    borderRightWidth: 1.5, borderColor: c.glassEdge,
   },
-});
+}));

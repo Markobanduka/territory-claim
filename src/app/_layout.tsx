@@ -10,7 +10,8 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { SessionProvider, useSession } from '@/features/auth/session';
-import { colors, fonts } from '@/theme';
+import { useDarkMode, usePalette } from '@/features/settings/darkMode';
+import { fonts } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +21,7 @@ if (!publishableKey) {
 }
 
 export default function RootLayout() {
+  const dark = useDarkMode();
   return (
     <ClerkProvider
       publishableKey={publishableKey!}
@@ -28,7 +30,7 @@ export default function RootLayout() {
       __experimental_resourceCache={Platform.OS === 'web' ? undefined : resourceCache}>
       <SessionProvider>
         <Navigator />
-        <StatusBar style="dark" />
+        <StatusBar style={dark ? 'light' : 'dark'} />
       </SessionProvider>
     </ClerkProvider>
   );
@@ -36,6 +38,7 @@ export default function RootLayout() {
 
 function Navigator() {
   const { status } = useSession();
+  const { panel } = usePalette();
   const [fontLoaded, fontError] = useFonts({ [fonts.display]: BagelFatOne_400Regular });
   const ready = status !== 'loading' && (fontLoaded || !!fontError);
   const playing = status === 'signedIn' || status === 'guest';
@@ -46,7 +49,7 @@ function Navigator() {
 
   if (!ready) return null;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paint } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: panel } }}>
       <Stack.Protected guard={playing}>
         <Stack.Screen name="index" />
       </Stack.Protected>

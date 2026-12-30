@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Mascot } from '@/components/Mascot';
 import { usePlayerPosition, type PlayerPosition } from '@/features/location/usePlayerPosition';
 import { Hideable, MenuButton } from '@/features/menu/MenuButton';
+import { themed, usePalette } from '@/features/settings/darkMode';
 import { squareAt } from '@/features/walk/paint';
 import { recorder } from '@/features/walk/recorder';
 import { useWalk } from '@/features/walk/useWalk';
@@ -29,6 +30,7 @@ const NO_ROUTE: never[] = [];
 type Size = { width: number; height: number };
 
 export function MapScreen({ onLocationLost }: { onLocationLost: () => void }) {
+  const styles = useStyles();
   const position = usePlayerPosition(onLocationLost);
   const [size, setSize] = useState<Size | null>(null);
   return (
@@ -39,6 +41,7 @@ export function MapScreen({ onLocationLost }: { onLocationLost: () => void }) {
 }
 
 function City({ position, size }: { position: PlayerPosition; size: Size }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const map = useRef<CityMapRef>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -139,6 +142,7 @@ function useFacing() {
 }
 
 function Searching() {
+  const styles = useStyles();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_FIX_MS);
@@ -157,15 +161,17 @@ function Searching() {
 
 /** Hides the far edge of the map behind a warm haze, so the city seems to run to the horizon. */
 function Sky({ width, height }: Size) {
+  const styles = useStyles();
+  const c = usePalette();
   return (
     <View pointerEvents="none" style={styles.sky}>
       <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id="map-sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.sky} />
-            <Stop offset="0.42" stopColor={colors.skyLow} />
-            <Stop offset="0.6" stopColor={colors.skyLow} stopOpacity={0.85} />
-            <Stop offset="1" stopColor={colors.skyLow} stopOpacity={0} />
+            <Stop offset="0" stopColor={c.sky} />
+            <Stop offset="0.42" stopColor={c.skyLow} />
+            <Stop offset="0.6" stopColor={c.skyLow} stopOpacity={0.85} />
+            <Stop offset="1" stopColor={c.skyLow} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Rect width={width} height={height} fill="url(#map-sky)" />
@@ -175,6 +181,8 @@ function Sky({ width, height }: Size) {
 }
 
 function Compass({ view, onPress, style }: { view: SharedValue<CameraView>; onPress: () => void; style: object }) {
+  const styles = useStyles();
+  const c = usePalette();
   const needle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-view.get().bearing}deg` }] }));
   return (
     <Pressable
@@ -185,7 +193,7 @@ function Compass({ view, onPress, style }: { view: SharedValue<CameraView>; onPr
       <Animated.View style={needle}>
         <Svg width={38} height={38} viewBox="0 0 32 32">
           <Path d="M16 3 L22 16 H10 Z" fill={colors.fox} />
-          <Path d="M16 29 L22 16 H10 Z" fill={colors.street} />
+          <Path d="M16 29 L22 16 H10 Z" fill={c.needle} />
         </Svg>
       </Animated.View>
     </Pressable>
@@ -193,6 +201,7 @@ function Compass({ view, onPress, style }: { view: SharedValue<CameraView>; onPr
 }
 
 function Credit({ label, url }: { label: string; url: string }) {
+  const styles = useStyles();
   return (
     <Text accessibilityRole="link" onPress={() => Linking.openURL(url).catch(() => {})} suppressHighlighting style={styles.credit}>
       {label}
@@ -200,23 +209,23 @@ function Credit({ label, url }: { label: string; url: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.block, overflow: 'hidden' },
+const useStyles = themed((c) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.block, overflow: 'hidden' },
   sky: { position: 'absolute', top: 0, left: 0 },
   compass: {
-    position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: colors.white,
+    position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: c.surface,
     alignItems: 'center', justifyContent: 'center',
   },
   noticeRow: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
   notice: {
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, overflow: 'hidden',
-    backgroundColor: colors.ink, color: colors.white, fontSize: 15, lineHeight: 20, textAlign: 'center',
+    backgroundColor: c.notice, color: colors.white, fontSize: 15, lineHeight: 20, textAlign: 'center',
   },
   score: { position: 'absolute', left: 80, right: 80, alignItems: 'center' },
   bottom: { position: 'absolute', left: 16, right: 16, bottom: 0 },
   credits: { flexDirection: 'row', alignSelf: 'flex-end', gap: 10 },
-  credit: { fontSize: 11, lineHeight: 16, paddingVertical: 6, color: colors.ink, opacity: 0.75 },
-  searching: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, backgroundColor: colors.skyLow },
-  searchingTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.ink, marginTop: 12 },
-  searchingBody: { fontSize: 17, lineHeight: 24, color: colors.ink, textAlign: 'center' },
-});
+  credit: { fontSize: 11, lineHeight: 16, paddingVertical: 6, color: c.text, opacity: 0.75 },
+  searching: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, backgroundColor: c.skyLow },
+  searchingTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: c.text, marginTop: 12 },
+  searchingBody: { fontSize: 17, lineHeight: 24, color: c.text, textAlign: 'center' },
+}));

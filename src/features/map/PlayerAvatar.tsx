@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-na
 
 import { Mascot } from '@/components/Mascot';
 import { BRUSH_RADIUS_M } from '@/features/walk/paint';
+import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
 import { metresPerPoint, type CameraView } from './followCamera';
 
@@ -34,6 +35,7 @@ type Props = {
  */
 export function PlayerAvatar({ view, facing, walking }: Props) {
   const still = useReducedMotion();
+  const { paint } = usePalette();
 
   const ground = useAnimatedStyle(() => {
     const { center, zoom, pitch } = view.get();
@@ -50,7 +52,7 @@ export function PlayerAvatar({ view, facing, walking }: Props) {
     <View pointerEvents="none" style={styles.spot}>
       <Animated.View style={[styles.disc, ground]}>
         <Svg width={DISC} height={DISC} style={styles.fill}>
-          <Circle cx={DISC / 2} cy={DISC / 2} r={DISC / 2 - 3} fill={colors.paint} fillOpacity={0.2} stroke={colors.paint} strokeWidth={5} />
+          <Circle cx={DISC / 2} cy={DISC / 2} r={DISC / 2 - 3} fill={paint} fillOpacity={0.2} stroke={paint} strokeWidth={5} />
         </Svg>
         {!still && (
           <Animated.View style={[styles.fill, { animationName: ripple, animationDuration: '2.8s', animationIterationCount: 'infinite', animationTimingFunction: 'ease-out' }]}>
@@ -61,8 +63,8 @@ export function PlayerAvatar({ view, facing, walking }: Props) {
           <Svg width={DISC} height={DISC}>
             <Defs>
               <LinearGradient id="beam" x1="0" y1="1" x2="0" y2="0">
-                <Stop offset="0" stopColor={colors.paint} stopOpacity={0.75} />
-                <Stop offset="1" stopColor={colors.paint} stopOpacity={0} />
+                <Stop offset="0" stopColor={paint} stopOpacity={0.75} />
+                <Stop offset="1" stopColor={paint} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             <Path d="M100 100 L62 8 A100 100 0 0 1 138 8 Z" fill="url(#beam)" />

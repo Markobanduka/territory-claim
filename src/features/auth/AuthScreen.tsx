@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/Mascot';
+import { themed } from '@/features/settings/darkMode';
 import { colors, fonts } from '@/theme';
 import { buildCity } from './cityProjection';
 import { AppleLogo, Button, CODE_LENGTH, CodeInput, GoogleLogo } from './controls';
@@ -22,6 +23,7 @@ const fadeIn = { animationName: { from: { opacity: 0 }, to: { opacity: 1 } }, an
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 export function AuthScreen() {
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { playAsGuest } = useSession();
@@ -184,6 +186,7 @@ export function AuthScreen() {
 }
 
 function Heading({ title, body }: { title: string; body: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={1.4}>{title}</Text>
@@ -193,15 +196,16 @@ function Heading({ title, body }: { title: string; body: string }) {
 }
 
 function ErrorText({ message }: { message: string | null }) {
+  const styles = useStyles();
   if (!message) return null;
   return <Text accessibilityLiveRegion="polite" role="alert" style={styles.error}>{message}</Text>;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paint },
-  hero: { flex: 1, minHeight: 96, backgroundColor: colors.sky, overflow: 'hidden' },
+const useStyles = themed((c) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.panel },
+  hero: { flex: 1, minHeight: 96, backgroundColor: c.sky, overflow: 'hidden' },
   fox: { position: 'absolute', alignSelf: 'center' },
-  panel: { marginTop: -1, flexGrow: 0, flexShrink: 1, backgroundColor: colors.paint },
+  panel: { marginTop: -1, flexGrow: 0, flexShrink: 1, backgroundColor: c.panel },
   panelContent: { paddingHorizontal: 24, paddingTop: 10 },
   step: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 16 },
   heading: { gap: 8 },
@@ -216,4 +220,4 @@ const styles = StyleSheet.create({
   inputInvalid: { borderColor: '#FF9B8A' },
   status: { fontSize: 15, color: colors.onPaintMuted },
   error: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#FFE08A' },
-});
+}));

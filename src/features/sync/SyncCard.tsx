@@ -1,12 +1,13 @@
 import { Text } from 'react-native';
 
-import { GlassCard, glass } from '@/features/menu/glass';
+import { GlassCard, useGlass } from '@/features/menu/glass';
 import { formatClock } from '@/features/walk/format';
 import { syncConfigured } from './api';
 import { useOnWifi, useSyncStatus, walksWaiting } from './autoSync';
 
 /** Tells the player whether their progress is safe online. */
 export function SyncCard({ playerId, walking }: { playerId: string; walking: boolean }) {
+  const glass = useGlass();
   const { phase, savedAt } = useSyncStatus();
   const onWifi = useOnWifi();
   if (!syncConfigured) return null;
