@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Mascot } from '@/components/Mascot';
 import { Sheet, SheetText } from '@/components/Sheet';
 import { Button } from '@/features/auth/controls';
+import { Gem } from '@/features/places/Gem';
+import { gemsIn, type Find } from '@/features/places/places';
 import { themed } from '@/features/settings/darkMode';
 import { colors, fonts } from '@/theme';
 import { formatArea, formatClock, formatDistance, formatPoints, formatTime } from './format';
@@ -74,11 +76,31 @@ export function WalkControls() {
               <Stat label="Time" value={formatTime((summary.endedAt ?? summary.startedAt) - summary.startedAt)} />
               <Stat label="Distance" value={formatDistance(summary.metres)} />
             </View>
+            {summary.found.length > 0 && <Found finds={summary.found} />}
             <Button label="Back to the map" variant="accent" onPress={() => recorder.dismissSummary()} />
           </>
         )}
       </Sheet>
     </>
+  );
+}
+
+const LISTED = 5;
+
+function Found({ finds }: { finds: Find[] }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.found}>
+      <Text style={styles.foundTitle}>{gemsIn(finds)} gems from {finds.length} {finds.length === 1 ? 'place' : 'places'}</Text>
+      {finds.slice(0, LISTED).map((f) => (
+        <View key={f.id} style={styles.foundRow}>
+          <Gem size={22} />
+          <Text style={styles.foundName} numberOfLines={2}>{f.name}</Text>
+          <Text style={styles.foundGems}>{f.gems}</Text>
+        </View>
+      ))}
+      {finds.length > LISTED && <Text style={styles.label}>And {finds.length - LISTED} more, listed under About me.</Text>}
+    </View>
   );
 }
 
@@ -110,6 +132,11 @@ const useStyles = themed((c) => StyleSheet.create({
   stat: { flex: 1 },
   value: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.white, fontVariant: ['tabular-nums'] },
   label: { fontSize: 14, lineHeight: 19, color: colors.onPaintMuted },
+  found: { gap: 8, paddingTop: 4 },
+  foundTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.white },
+  foundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  foundName: { flex: 1, fontSize: 16, lineHeight: 21, color: colors.white },
+  foundGems: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.white, fontVariant: ['tabular-nums'] },
   // Brush's paint-dipped tail would vanish against the panel.
   cheer: { alignSelf: 'center', alignItems: 'center', width: 190, height: 178, paddingTop: 16, borderRadius: 28, backgroundColor: colors.sky },
 }));

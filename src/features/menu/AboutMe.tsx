@@ -9,9 +9,10 @@ import { recorder } from '@/features/walk/recorder';
 import { useWalk } from '@/features/walk/useWalk';
 import { GlassCard, useGlass } from './glass';
 import { Profile } from './Profile';
+import { Row } from './Row';
 
 /** Who is playing, what they've walked, whether their progress is safe, and the way out. */
-export function AboutMe() {
+export function AboutMe({ onPlaces }: { onPlaces: () => void }) {
   const glass = useGlass();
   const { status, playerId, leave } = useSession();
   const { user } = useUser();
@@ -36,6 +37,7 @@ export function AboutMe() {
   return (
     <>
       <Profile />
+      <Row label="Places I’ve found" onPress={onPlaces} />
       <GlassCard title={guest ? 'You’re playing as a guest' : 'Signed in as'}>
         <Text style={glass.body}>
           {guest

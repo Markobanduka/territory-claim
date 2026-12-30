@@ -27,6 +27,7 @@ before the next begins.
 - **Straightening:** sideways GPS drift of up to 4 m is evened out along straight stretches, while street corners and dead ends keep their shape. The last 30 m behind the player may still shift, so they are drawn but not yet saved as paint.
 - **Map:** paint, points and route update live, with a summary at the end.
 - **Menu:** a see-through side panel with today's distance, total distance, points and painted area, plus Settings (dark mode, off by default and kept on the phone), About me (account, sync, sign out) and the offline map.
+- **Gems:** named museums, castles, libraries, theatres, places of worship, monuments, statues, viewpoints and parks from OpenStreetMap each hold gems (20, 10 or 5). Tapping any gem on the map shows what it is and how far away. They are collected by tapping within about 30 to 80 m during a walk, or automatically at the end for places walked past. Not yet tried on a real walk.
 - **Offline map:** a button saves about 5 km around the player. The saved area is tied to one map version, and refreshes on Wi-Fi when a new version comes out (about weekly).
 - **Still to do:** walk history, and automatic Wi-Fi-only downloads as a setting.
 
@@ -43,7 +44,7 @@ Starting values to tune on recorded walks:
 - **Check:** an hour's walk, locked and in airplane mode, has no unexplained gaps. A restart mid-walk loses nothing already recorded. Paint stays smooth, and a saved area works without internet.
 
 ### Phase 4: Sync and accounts
-- **Connected, not yet proven on the phone:** Supabase tables `walks`, `walk_tracks` and `painted_squares` (`supabase/migrations`). Each player can reach only their own rows, using their Clerk sign-in.
+- **Connected, not yet proven on the phone:** Supabase tables `walks`, `walk_tracks`, `painted_squares` and `finds` (`supabase/migrations`). Each player can reach only their own rows, using their Clerk sign-in.
 - **Connected, not yet proven on the phone:** when the app is running on Wi-Fi and no walk is going, finished walks and painted ground are uploaded, with retries. GPS readings leave the phone only once the server confirms it holds all of them. The painted map stays on the phone so it shows without internet and repeat streets still earn nothing.
 - **Connected, not yet proven on the phone:** restoring on a new phone, merging two phones on one account, and deleting raw readings from the server after 30 days.
 - **Still to do:** upload while the app is closed (needs a new build), keep the map available when a sign-in expires, and in-app account deletion.
@@ -79,6 +80,7 @@ The app name also sets the permanent store ID, which can't change after publishi
 - **Movement:** walking and running only.
 - **GPS:** filtered and smoothed, never snapped to streets, so both sides of a wide street can be painted.
 - **Score:** 1 point per 100 m², always calculated from total painted area, so repeat walks and repeated uploads can't add points. The score shows points with total distance walked under them, and distance does count repeated streets.
+- **Gems:** each place pays once, for good. Gems are separate from points, shown only in About me with the list of places found, and have no use yet. Shops, parking and private galleries hold none.
 - **Guests:** progress lives in memory only. It is never saved or uploaded, and it ends when the app closes or the guest signs in.
 - **Sync:** on Wi-Fi only. Map downloads use Wi-Fi by default.
 - **Expired sign-in:** the map and tracking keep working, and only sync pauses.
@@ -93,6 +95,8 @@ The app name also sets the permanent store ID, which can't change after publishi
 - **Painting maths:** `clipper2-ts` 3.0.1 measured a straight 1 km walk at 20,312 m² (exact answer 20,314) and a repeat at 0. After 100 simulated one-hour walks the map took about 0.5 MB. This ran on a PC, so phone speed is unverified.
 - **Merging is order-independent,** so two phones on one account can't conflict.
 - **Clerk:** a session lifetime other than 7 days needs a paid plan in production. Offline sign-in uses an experimental Clerk feature.
+- **Landmarks:** they come from the zoom 14 map tiles, kept on the phone for 30 days: about 4 km around the player on Wi-Fi, only the current tile on mobile data. A place passed where no tile was saved is missed.
+- **Descriptions:** English Wikipedia only, asked for by map area and never by the player's exact position. Around one landmark in ten has one. The privacy policy must mention it.
 - **Supabase:** free projects pause after a week without activity, so launch needs the paid plan.
 
 ## Open risks

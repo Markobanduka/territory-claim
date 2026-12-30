@@ -54,5 +54,5 @@ export function useOfflineMap() {
     };
   }, [saved, type, offline, onWifi, save]);
 
-  return { tiles, saved, progress, failed, offline, onMobileData, save };
+  return { tiles, saved, progress, failed, offline, onWifi, onMobileData, save };
 }

@@ -1,14 +1,19 @@
-import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { Painted } from '@/features/walk/walkRecorder';
 import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
+import { closestGem, gemIcons, gemLayout, tapBox } from './gemLayer';
 import { MAX_ZOOM, MIN_ZOOM, type CameraView, type LngLat } from './followCamera';
 import { ABOVE_PAINT, buildMapStyle } from './mapStyle';
 
-export type CityMapRef = { show: (view: CameraView) => void };
+export type CityMapRef = {
+  show: (view: CameraView) => void;
+  /** The id of the place whose gem is at a point on the map view, if any. */
+  gemAt: (x: number, y: number) => Promise<string | null>;
+};
 export type CityMapProps = {
   ref: Ref<CityMapRef>;
   initialView: CameraView;
@@ -18,6 +23,8 @@ export type CityMapProps = {
   settled: Painted;
   live: Painted;
   route: LngLat[][];
+  /** Places to collect from. Each has an `icon`: gem or gem-found. */
+  gems: GeoJSON.FeatureCollection<GeoJSON.Point>;
   onLoad: () => void;
   onError: () => void;
 };
@@ -33,8 +40,9 @@ const veilOf = (color: string, opacity: number) => ({ 'fill-color': color, 'fill
 const routeLine = { 'line-color': colors.boot, 'line-width': 3 } as const;
 
 /** The 3D city. It takes no touches itself; the screen above it drives the camera. */
-export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad, onError }: CityMapProps) {
+export function CityMap({ ref, initialView, tiles, settled, live, route, gems, onLoad, onError }: CityMapProps) {
   const camera = useRef<CameraRef>(null);
+  const map = useRef<MapRef>(null);
   useImperativeHandle(ref, () => ({
     show: (view) => {
       try {
@@ -42,6 +50,12 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
       } catch {
         // The native camera isn't attached yet; the next frame will catch up.
       }
+    },
+    gemAt: async (x, y) => {
+      const m = map.current;
+      if (!m) return null;
+      const gems = await m.queryRenderedFeatures(tapBox(x, y), { layers: ['gems-icon'] });
+      return closestGem(gems, x, y, async (at) => m.project(at));
     },
   }), []);
 
@@ -52,6 +66,7 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
 
   return (
     <Map
+      ref={map}
       key={palette.block} // a fresh map for day and night, so paint is never lost while styles swap
       style={StyleSheet.absoluteFill}
       mapStyle={style}
@@ -80,6 +95,10 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
       </GeoJSONSource>
       <GeoJSONSource id="route" data={trail}>
         <Layer id="route-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={routeLine} />
+      </GeoJSONSource>
+      <Images images={gemIcons} />
+      <GeoJSONSource id="gems" data={gems}>
+        <Layer id="gems-icon" type="symbol" layout={gemLayout} />
       </GeoJSONSource>
     </Map>
   );

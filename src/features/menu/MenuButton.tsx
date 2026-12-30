@@ -1,17 +1,18 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
-import { themed, usePalette } from '@/features/settings/darkMode';
+import { FoundPlaces } from '@/features/places/FoundPlaces';
+import { themed } from '@/features/settings/darkMode';
 import { Settings } from '@/features/settings/Settings';
 import { fonts } from '@/theme';
 import { AboutMe } from './AboutMe';
 import { Face } from './Profile';
+import { Chevron, Row } from './Row';
 import { SidePanel } from './SidePanel';
 
-type Page = 'menu' | 'settings' | 'about' | 'map';
-const TITLES: Record<Exclude<Page, 'menu'>, string> = { settings: 'Settings', about: 'About me', map: 'Map without internet' };
+type Page = 'menu' | 'settings' | 'about' | 'places' | 'map';
+const TITLES: Record<Exclude<Page, 'menu'>, string> = { settings: 'Settings', about: 'About me', places: 'Places I’ve found', map: 'Map without internet' };
 
 type Props = { style?: StyleProp<ViewStyle>; offlineMap?: ReactNode; /** So things under the panel can step out of its way. */ onToggle?: (open: boolean) => void };
 
@@ -24,6 +25,7 @@ export function MenuButton({ style, offlineMap, onToggle }: Props) {
     onToggle?.(next);
   };
   const [page, setPage] = useState<Page>('menu');
+  const back = () => setPage(page === 'places' ? 'about' : 'menu');
   return (
     <>
       <Hideable hidden={open} style={[styles.corner, style]}>
@@ -38,7 +40,7 @@ export function MenuButton({ style, offlineMap, onToggle }: Props) {
           <Face height={36} style={styles.buttonFace} />
         </Pressable>
       </Hideable>
-      <SidePanel visible={open} onClose={() => setOpen(false)} onBack={page === 'menu' ? undefined : () => setPage('menu')}>
+      <SidePanel visible={open} onClose={() => setOpen(false)} onBack={page === 'menu' ? undefined : back}>
         {page === 'menu' ? (
           <>
             <Text accessibilityRole="header" style={styles.menuTitle} maxFontSizeMultiplier={1.4}>Menu</Text>
@@ -50,11 +52,11 @@ export function MenuButton({ style, offlineMap, onToggle }: Props) {
           </>
         ) : (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back to menu" onPress={() => setPage('menu')} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={page === 'places' ? 'Back to About me' : 'Back to menu'} onPress={back} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
               <Chevron back />
               <Text accessibilityRole="header" style={styles.title} maxFontSizeMultiplier={1.4}>{TITLES[page]}</Text>
             </Pressable>
-            {page === 'settings' ? <Settings /> : page === 'about' ? <AboutMe /> : offlineMap}
+            {page === 'settings' ? <Settings /> : page === 'about' ? <AboutMe onPlaces={() => setPage('places')} /> : page === 'places' ? <FoundPlaces /> : offlineMap}
           </>
         )}
       </SidePanel>
@@ -71,22 +73,6 @@ export function Hideable({ hidden, style, children }: { hidden: boolean; style?:
   );
 }
 
-function Row({ label, onPress }: { label: string; onPress: () => void }) {
-  const styles = useStyles();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Text style={styles.rowText}>{label}</Text>
-      <Chevron />
-    </Pressable>
-  );
-}
-
-const Chevron = ({ back = false }: { back?: boolean }) => (
-  <Svg width={22} height={22} viewBox="0 0 24 24">
-    <Path d={back ? 'M15 5 L8 12 L15 19' : 'M9 5 L16 12 L9 19'} fill="none" stroke={usePalette().text} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
-
 const useStyles = themed((c) => StyleSheet.create({
   corner: { position: 'absolute' },
   button: {
@@ -96,11 +82,6 @@ const useStyles = themed((c) => StyleSheet.create({
   buttonFace: { position: 'absolute', bottom: -2, left: 0, right: 0, alignItems: 'center' },
   menuTitle: { minHeight: 48, textAlignVertical: 'center', fontFamily: fonts.display, fontSize: 24, lineHeight: 48, color: c.text },
   rows: { gap: 8 },
-  row: {
-    minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-    paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, backgroundColor: c.glassCard,
-  },
-  rowText: { flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '600', color: c.text },
   pressed: { opacity: 0.6 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: c.text },

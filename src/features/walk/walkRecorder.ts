@@ -1,4 +1,5 @@
 import { metresBetween, type LngLat } from '@/features/map/followCamera';
+import { placesAlong, toFind, type Find, type Place } from '@/features/places/places';
 import { paintLine, paintStroke, pointsFor, squareAt, toFeature, type Square } from './paint';
 import type { WalkRow, WalkStore } from './store';
 import { Straightener } from './straighten';
@@ -17,7 +18,10 @@ export type WalkState = {
   live: Painted;
   /** Changes when the ground outside this walk should be read again. */
   version: number;
-  summary: WalkStats | null;
+  /** With the places collected along the way. */
+  summary: (WalkStats & { found: Find[] }) | null;
+  /** Every place ever collected, newest first. */
+  finds: Find[];
   problem: string | null;
 };
 
@@ -36,12 +40,14 @@ export type Phone = {
   isGuest(playerId: string): boolean;
   newId(): string;
   isVisible(): boolean;
+  /** Places known to be around a spot. */
+  placesNear(spot: LngLat): Place[];
 };
 /** Which saved walk is recording, so readings that wake a closed app still find their walk. */
 export type ActiveWalk = { playerId: string; walkId: string };
 
 const nothing: Painted = { type: 'FeatureCollection', features: [] };
-const blank: WalkState = { phase: 'idle', walk: null, totalM2: 0, totalMetres: 0, live: nothing, version: 0, summary: null, problem: null };
+const blank: WalkState = { phase: 'idle', walk: null, totalM2: 0, totalMetres: 0, live: nothing, version: 0, summary: null, finds: [], problem: null };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** A walk being painted. Built from its saved readings, so it can always be rebuilt the same way. */
@@ -161,7 +167,7 @@ export class Recorder {
     }
     this.baseM2 = store.totalAreaM2();
     this.baseMetres = store.totalMetres();
-    this.state = { ...blank, version: this.state.version + 1 };
+    this.state = { ...blank, version: this.state.version + 1, finds: store.finds() };
     if (current) {
       this.baseM2 -= current.areaM2;
       this.baseMetres -= current.metres;
@@ -225,7 +231,7 @@ export class Recorder {
     await this.phone.stopFeed().catch(() => {});
 
     const endedAt = wasRecording ? Date.now() : painter.lastT ?? painter.row.startedAt;
-    let summary: WalkStats | null = null;
+    let summary: WalkState['summary'] = null;
     if (painter.lastT === null) {
       store.deleteWalk(painter.row.id);
     } else {
@@ -233,12 +239,13 @@ export class Recorder {
       painter.save(true);
       store.updateWalk(painter.row.id, { endedAt });
       const final = this.settle(store, { ...painter.row, endedAt, areaM2: painter.areaM2 }, painter.outOfOrder ? undefined : painter);
-      summary = this.stats(final, final, endedAt);
+      const found = store.finds().filter((f) => f.foundAt >= painter.row.startedAt);
+      summary = { ...this.stats(final, final, endedAt), found };
     }
     this.phone.activeWalk.set(null);
     this.painter = null;
     this.state = { ...this.state, totalM2: store.totalAreaM2(), version: this.state.version + 1 };
-    this.emit({ phase: 'idle', summary });
+    this.emit({ phase: 'idle', summary, finds: store.finds() });
   }
 
   dismissSummary() {
@@ -250,9 +257,16 @@ export class Recorder {
     return this.playerId === playerId && !this.painter;
   }
 
-  /** Shows ground that arrived from another phone. */
+  /** Shows ground and places that arrived from another phone. */
   refresh() {
-    this.emit({ version: this.state.version + 1 });
+    this.emit({ version: this.state.version + 1, finds: this.store?.finds() ?? [] });
+  }
+
+  /** Takes the gems from a place the player is standing at. Only while walking, and only once. */
+  collect(place: Place) {
+    if (!this.store || !this.painter || this.state.phase !== 'recording' || this.painter.trace.driving) return;
+    this.store.addFind(toFind(place, Date.now()));
+    this.emit({ finds: this.store.finds() });
   }
 
   /** Distance walked today, counting each walk on the day it started. */
@@ -298,6 +312,9 @@ export class Recorder {
     painter.finish();
     painter.save(true);
     if (row.endedAt === null) store.updateWalk(row.id, { endedAt: painter.lastT ?? row.startedAt });
+    // The phone is usually in a pocket, so places walked past count too.
+    const when = Math.max(painter.lastT ?? 0, row.startedAt); // GPS and phone clocks can differ
+    for (const place of placesAlong(painter.route, this.phone.placesNear)) store.addFind(toFind(place, when));
     store.updateWalk(row.id, { painted: true });
     return painter;
   }

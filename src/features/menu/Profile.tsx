@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Mascot } from '@/components/Mascot';
 import { useSession } from '@/features/auth/session';
+import { gemsIn } from '@/features/places/places';
 import { themed } from '@/features/settings/darkMode';
 import { formatArea, formatKm, formatPoints } from '@/features/walk/format';
 import { pointsFor } from '@/features/walk/paint';
@@ -37,12 +38,14 @@ function Totals() {
   const styles = useStyles();
   const metres = useWalk((s) => s.totalMetres);
   const area = useWalk((s) => s.totalM2);
+  const finds = useWalk((s) => s.finds);
   return (
     <View style={styles.totals}>
       <Total label="Walked today" value={formatKm(recorder.metresToday())} />
       <Total label="Walked in total" value={formatKm(metres)} />
       <Total label="Points earned" value={formatPoints(pointsFor(area))} />
       <Total label="Painted in total" value={formatArea(area)} />
+      <Total label="Gems" value={formatPoints(gemsIn(finds))} />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import type { Find } from '@/features/places/places';
 import type { Square } from '@/features/walk/paint';
 import type { WalkRow } from '@/features/walk/store';
 import type { RawPoint } from '@/features/walk/trace';
@@ -6,6 +7,8 @@ import type { RawPoint } from '@/features/walk/trace';
 export type VersionedSquare = Square & { version: number };
 export type FinishedWalk = Pick<WalkRow, 'id' | 'startedAt' | 'metres' | 'areaM2'> & { endedAt: number };
 export type Page<T> = { items: T[]; upTo: number };
+
+export type Seen = 'walks' | 'squares' | 'finds';
 
 /** The phone's side: what still has to go online, and what came back. */
 export interface SyncStore {
@@ -16,9 +19,12 @@ export interface SyncStore {
   squaresToUpload(limit: number): VersionedSquare[];
   /** Leaves a square waiting if more was painted while it was being sent. */
   squareUploaded(sent: Square, version: number): void;
-  seen(kind: 'walks' | 'squares'): number;
+  seen(kind: Seen): number;
   addWalks(page: Page<FinishedWalk>): void;
   mergeSquares(page: Page<VersionedSquare>): void;
+  findsToUpload(limit: number): Find[];
+  findsUploaded(sent: Find[]): void;
+  addFinds(page: Page<Find>): void;
   /** Hands freed space back to the phone. */
   compact(): void;
 }
@@ -32,6 +38,9 @@ export interface Api {
   /** The next batch after a version, or null when there is nothing newer. */
   walksAfter(player: string, version: number): Promise<Page<FinishedWalk> | null>;
   squaresAfter(player: string, version: number): Promise<Page<VersionedSquare> | null>;
+  /** Returns how many of these are stored online. */
+  saveFinds(player: string, finds: Find[]): Promise<number>;
+  findsAfter(player: string, version: number): Promise<Page<Find> | null>;
 }
 
 const BATCH = 25;
@@ -79,8 +88,20 @@ export async function syncPlayer(player: string, store: SyncStore, api: Api, fre
     }
     if (!refused) {
       if (uploaded && free()) store.compact();
+      if (await syncFinds(player, store, api)) merged = true;
       return { done: true, merged };
     }
   }
   return { done: false, merged };
+}
+
+/** Collected places. Last, so trouble here never holds up walks and painted ground. */
+async function syncFinds(player: string, store: SyncStore, api: Api) {
+  for (let batch; (batch = store.findsToUpload(BATCH)).length; store.findsUploaded(batch)) {
+    const stored = await api.saveFinds(player, batch);
+    if (stored !== batch.length) throw new Error(`Stored ${stored} of ${batch.length} places`);
+  }
+  let merged = false;
+  for (let page; (page = await api.findsAfter(player, store.seen('finds'))); merged = true) store.addFinds(page);
+  return merged;
 }

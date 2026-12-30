@@ -1,3 +1,4 @@
+import type { Find } from '@/features/places/places';
 import type { Square } from './paint';
 import type { RawPoint } from './trace';
 
@@ -31,6 +32,10 @@ export interface WalkStore {
   totalMetres(): number;
   /** Distance of walks started since a moment, leaving out the one being recorded. */
   metresSince(t: number, except?: string): number;
+  /** Places collected, newest first. */
+  finds(): Find[];
+  /** Changes nothing for a place that was already collected. */
+  addFind(find: Find): void;
 }
 
 /** Guests, and the browser preview. Gone when the app closes, by design. */
@@ -38,6 +43,7 @@ export class MemoryStore implements WalkStore {
   private walks = new Map<string, WalkRow>();
   private readings = new Map<string, Map<number, RawPoint>>();
   private squares = new Map<string, Square>();
+  private collected = new Map<string, Find>();
 
   createWalk(id: string, startedAt: number) {
     this.walks.set(id, { id, startedAt, endedAt: null, painted: false, metres: 0, areaM2: 0 });
@@ -88,5 +94,11 @@ export class MemoryStore implements WalkStore {
     let sum = 0;
     for (const w of this.walks.values()) if (w.startedAt >= t && w.id !== except) sum += w.metres;
     return sum;
+  }
+  finds() {
+    return [...this.collected.values()].sort((a, b) => b.foundAt - a.foundAt);
+  }
+  addFind(find: Find) {
+    if (!this.collected.has(find.id)) this.collected.set(find.id, find);
   }
 }

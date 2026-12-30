@@ -5,6 +5,7 @@
   "dependencies": {
     "@clerk/expo": "^4.18.11",
     "@expo-google-fonts/bagel-fat-one": "^0.4.0",
+    "@mapbox/vector-tile": "^3.0.0",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "clipper2-ts": "3.0.1",
     "expo": "~58.1.5",
@@ -24,6 +25,7 @@
     "expo-task-manager": "~58.0.17",
     "expo-updates": "~58.0.25",
     "expo-web-browser": "~58.1.0",
+    "pbf": "^5.2.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",

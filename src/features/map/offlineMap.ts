@@ -2,8 +2,10 @@ import { OfflineManager, StaticMapImageManager } from '@maplibre/maplibre-react-
 import Storage from 'expo-sqlite/kv-store';
 
 import type { LngLat } from './followCamera';
-import { TILE_INDEX, worldSource } from './mapStyle';
+import { latestTiles } from './latestTiles';
+import { worldSource } from './mapStyle';
 
+export { latestTiles };
 export type SavedMap = { tiles: string; center: LngLat; radiusKm: number; savedAt: number };
 
 const KEY = 'saved-map';
@@ -19,13 +21,6 @@ OfflineManager.setMaximumAmbientCacheSize(CACHE_BYTES).catch(() => {});
 export function readSavedMap(): SavedMap | null {
   const text = Storage.getItemSync(KEY);
   return text ? (JSON.parse(text) as SavedMap) : null;
-}
-
-/** The map's newest published version. It changes about once a week, and every tile address with it. */
-export async function latestTiles(): Promise<string> {
-  const response = await fetch(TILE_INDEX);
-  if (!response.ok) throw new Error(`Map index: ${response.status}`);
-  return ((await response.json()) as { tiles: string[] }).tiles[0];
 }
 
 /**

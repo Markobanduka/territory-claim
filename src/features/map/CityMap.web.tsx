@@ -1,10 +1,11 @@
 import { useEffect, useImperativeHandle, useRef } from 'react';
-import { View, type HostInstance } from 'react-native';
+import { Image, View, type HostInstance } from 'react-native';
 
 import { usePalette } from '@/features/settings/darkMode';
 import { colors } from '@/theme';
 import type { CityMapProps, CityMapRef } from './CityMap';
 import type { CameraView, LngLat } from './followCamera';
+import { closestGem, gemIcons, gemLayout, tapBox } from './gemLayer';
 import { ABOVE_PAINT, buildMapStyle } from './mapStyle';
 
 /**
@@ -19,7 +20,7 @@ const routeShape = (route: LngLat[][]) => ({
   type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: route.filter((part) => part.length > 1) },
 });
 
-export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad, onError }: CityMapProps) {
+export function CityMap({ ref, initialView, tiles, settled, live, route, gems, onLoad, onError }: CityMapProps) {
   const host = useRef<HostInstance>(null);
   const map = useRef<any>(null);
   const latest = useRef(initialView);
@@ -28,14 +29,22 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
       latest.current = view;
       map.current?.jumpTo(view);
     },
+    gemAt: async (x, y) => {
+      const m = map.current;
+      if (!m?.getLayer('gems')) return null;
+      return closestGem(m.queryRenderedFeatures(tapBox(x, y), { layers: ['gems'] }), x, y, (at) => {
+        const p = m.project(at);
+        return [p.x, p.y];
+      });
+    },
   }), []);
 
   const palette = usePalette();
-  const shapes = useRef({ settled, live, route: routeShape(route) });
+  const shapes = useRef({ settled, live, route: routeShape(route), gems });
   useEffect(() => {
-    shapes.current = { settled, live, route: routeShape(route) };
+    shapes.current = { settled, live, route: routeShape(route), gems };
     for (const [id, data] of Object.entries(shapes.current)) map.current?.getSource?.(id)?.setData(data);
-  }, [settled, live, route]);
+  }, [settled, live, route, gems]);
 
   useEffect(() => {
     let gone = false;
@@ -48,7 +57,7 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
           maxPitch: 60, interactive: false, attributionControl: false,
         });
         map.current = m;
-        m.on('load', () => {
+        m.on('load', async () => {
           for (const id of ['settled', 'live', 'route']) {
             m.addSource(id, { type: 'geojson', data: shapes.current[id as 'live'] });
             if (id === 'route') m.addLayer({ id, type: 'line', source: id, paint: { 'line-color': colors.boot, 'line-width': 3 } });
@@ -58,6 +67,9 @@ export function CityMap({ ref, initialView, tiles, settled, live, route, onLoad,
               m.addLayer({ id: `${id}-veil`, type: 'fill', source: id, paint: { 'fill-color': palette.paint, 'fill-opacity': palette.veil, 'fill-antialias': false } });
             }
           }
+          for (const [name, icon] of Object.entries(gemIcons)) m.addImage(name, (await m.loadImage((Image as any).resolveAssetSource?.(icon)?.uri ?? (icon as any).uri ?? icon)).data);
+          m.addSource('gems', { type: 'geojson', data: shapes.current.gems });
+          m.addLayer({ id: 'gems', type: 'symbol', source: 'gems', layout: gemLayout });
           onLoad();
         });
         m.on('error', onError);

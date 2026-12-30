@@ -1,3 +1,4 @@
+import type { Kind } from '@/features/places/places';
 import { packPaths, squareKey, unpackPaths } from '@/features/walk/paint';
 import type { Api } from './syncPlayer';
 
@@ -9,6 +10,7 @@ const TIMEOUT_MS = 30_000;
 const PAGE = 100;
 
 type WalkJson = { id: string; started_at: number; ended_at: number; metres: number; area_m2: number; version: number };
+type FindJson = { id: string; name: string; kind: Kind; gems: number; lng: number; lat: number; found_at: number; about: string | null; page: number | null; version: number };
 type SquareJson = { x: number; y: number; paths: string; area_m2: number; version: number };
 
 /** Talks to our Supabase tables as the signed-in Clerk player. */
@@ -65,6 +67,18 @@ export function createApi(getToken: () => Promise<string | null>): Api {
       return page && {
         upTo: page.upTo,
         items: page.rows.map((r) => ({ key: squareKey(r.x, r.y), paths: unpackPaths(r.paths), areaM2: r.area_m2, version: r.version })),
+      };
+    },
+    saveFinds: (player, finds) =>
+      call<number>('rpc/save_finds', {
+        p_player: player,
+        p_finds: finds.map(({ at: [lng, lat], foundAt, ...f }) => ({ ...f, lng, lat, found_at: foundAt })),
+      }),
+    async findsAfter(player, version) {
+      const page = await after<FindJson>('finds', 'id,name,kind,gems,lng,lat,found_at,about,page', player, version);
+      return page && {
+        upTo: page.upTo,
+        items: page.rows.map(({ lng, lat, found_at, version: _, ...f }) => ({ ...f, at: [lng, lat], foundAt: found_at })),
       };
     },
   };

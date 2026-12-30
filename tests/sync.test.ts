@@ -9,7 +9,8 @@ import type { createApi as CreateApi } from '@/features/sync/api';
 import { syncPlayer } from '@/features/sync/syncPlayer';
 import type { SqliteStore } from '@/features/walk/sqliteStore';
 import { Recorder, type ActiveWalk } from '@/features/walk/walkRecorder';
-import { walk } from './helpers';
+import type { Find } from '@/features/places/places';
+import { at, walk } from './helpers';
 import { sqlite } from './sqlite';
 
 // The real migration on a real Postgres, with stand-ins for what Supabase provides.
@@ -27,7 +28,7 @@ setup(async () => {
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
-  await pg.exec(readFileSync('supabase/migrations/20261229000000_sync.sql', 'utf8'));
+  for (const file of ['20261229000000_sync', '20261230000000_finds']) await pg.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
 });
 after(() => pg.close());
 
@@ -79,7 +80,7 @@ globalThis.setTimeout = ((task: () => void, ms?: number) => realTimeout(task, ms
 beforeEach(async () => {
   requests = [];
   before = afterwards = () => {};
-  await pg.exec('truncate public.walks, public.walk_tracks, public.painted_squares');
+  await pg.exec('truncate public.walks, public.walk_tracks, public.painted_squares, public.finds');
 });
 
 function phone(player: string, store: SqliteStore = sqlite()) {
@@ -89,7 +90,7 @@ function phone(player: string, store: SqliteStore = sqlite()) {
   const recorder = new Recorder({
     startFeed: async () => {}, stopFeed: async () => {}, isFeedRunning: async () => true, openStore: () => store,
     activeWalk: { get: () => active, set: (w) => { active = w; } },
-    isGuest: () => false, newId: () => `${name}-${++id}`, isVisible: () => true,
+    isGuest: () => false, newId: () => `${name}-${++id}`, isVisible: () => true, placesNear: () => [],
   });
   return {
     store, recorder,
@@ -129,7 +130,7 @@ test('a walk goes online, its GPS readings leave the phone, and the map stays', 
   await p.sync(); // settles the versions it just created
   requests = [];
   assert.deepEqual(await p.sync(), { done: true, merged: false });
-  assert.deepEqual(requests, ['walks', 'painted_squares'], 'nothing is sent twice');
+  assert.deepEqual(requests, ['walks', 'painted_squares', 'finds'], 'nothing is sent twice');
   await p.walks([0, 0], [600, 0]);
   assert.equal(p.recorder.getState().summary!.points, 0, 'the same street still earns nothing');
 });
@@ -234,7 +235,7 @@ test('players cannot read, change or upload into each other’s data', async () 
   const ana = phone('ana');
   await ana.walks([0, 0], [600, 0]);
   await ana.sync();
-  for (const table of ['walks', 'walk_tracks', 'painted_squares']) {
+  for (const table of ['walks', 'walk_tracks', 'painted_squares', 'finds']) {
     assert.equal((await as('ben', `select * from public.${table}`)).length, 0, table);
     await assert.rejects(as(null, `select * from public.${table}`), /permission denied/);
     await assert.rejects(as('ana', `delete from public.${table}`), /permission denied/);
@@ -280,4 +281,55 @@ test('long histories arrive in several pages', async () => {
   await p.recorder.open('ana');
   await p.sync();
   assert.equal(p.metres, 2300);
+});
+
+const find = (id: string, foundAt = 1000): Find =>
+  ({ id, name: `Place ${id}`, kind: 'museum', gems: 20, at: at(0, 0), foundAt, about: 'It’s a museum.', page: 7 });
+
+test('collected places go online and reach a new phone', async () => {
+  const p = phone('ana');
+  for (let i = 0; i < 30; i++) p.store.addFind(find(String(i), i)); // more than one batch
+  await p.recorder.open('ana');
+  assert.equal((await p.sync()).done, true);
+  assert.equal(p.store.findsToUpload(99).length, 0);
+  const fresh = phone('ana');
+  await fresh.recorder.open('ana');
+  assert.equal((await fresh.sync()).merged, true);
+  assert.deepEqual(fresh.recorder.getState().finds, p.store.finds());
+  assert.equal(fresh.store.findsToUpload(99).length, 0);
+});
+
+test('two phones collecting the same place count it once', async () => {
+  const [a, b] = [phone('ana'), phone('ana')];
+  await a.recorder.open('ana'); await b.recorder.open('ana');
+  a.store.addFind(find('x', 1)); b.store.addFind(find('x', 2)); b.store.addFind(find('y', 3));
+  await a.sync(); await b.sync(); await a.sync();
+  assert.equal(await count('finds'), 2);
+  assert.deepEqual([a.store.finds().length, b.store.finds().length], [2, 2]);
+});
+
+test('without the new table online, walks still upload and the places wait', async () => {
+  const p = phone('ana');
+  await p.walks([0, 0], [120, 0]);
+  p.store.addFind(find('x'));
+  before = (path) => { if (path.includes('finds')) throw new TypeError('no such table'); };
+  await assert.rejects(p.sync());
+  assert.equal(p.store.walksToUpload().length, 0);
+  assert.equal(p.store.squaresToUpload(9).length, 0);
+  assert.equal(p.store.findsToUpload(9).length, 1);
+  before = () => {};
+  assert.equal((await p.sync()).done, true);
+  assert.equal(await count('finds'), 1);
+});
+
+test('players cannot see or add to each other’s places', async () => {
+  const ana = phone('ana');
+  await ana.recorder.open('ana');
+  ana.store.addFind(find('x'));
+  await assert.rejects(ana.sync('ben'));
+  await ana.sync();
+  assert.equal((await as('ben', 'select * from public.finds')).length, 0);
+  await assert.rejects(as('ben', `insert into public.finds (user_id, id, name, kind, gems, lng, lat, found_at) values ('ana', 'z', 'z', 'museum', 20, 1, 1, 1)`), /row-level security/);
+  await assert.rejects(as('ana', 'update public.finds set gems = 100'), /permission denied/);
+  await assert.rejects(as(null, `select public.save_finds('ana', '[]')`), /permission denied/);
 });

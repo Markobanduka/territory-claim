@@ -6,12 +6,14 @@ import type { CityMapRef } from './CityMap';
 import { FollowCamera, type CameraView, type LngLat } from './followCamera';
 
 const DEG = 180 / Math.PI;
+const TAP_MS = 400;
+const TAP_SLIP = 10; // points a finger can drift and still be tapping
 const NEAR_FEET = 48; // points; closer drags would whip the map around
 
 type Finger = { pageX: number; pageY: number };
 
 /** Runs the follow camera: one loop that only ticks while something is moving. */
-export function useCityCamera(map: RefObject<CityMapRef | null>, start: LngLat, focus: { x: number; y: number }) {
+export function useCityCamera(map: RefObject<CityMapRef | null>, start: LngLat, focus: { x: number; y: number }, onTap: (x: number, y: number) => void) {
   const reduced = useReducedMotion();
   const [camera] = useState(() => new FollowCamera(start));
   const [initialView] = useState(() => camera.view);
@@ -60,6 +62,7 @@ export function useCityCamera(map: RefObject<CityMapRef | null>, start: LngLat, 
     let previous: Finger[] = [];
     let speed = 0;
     let movedAt = 0;
+    let tap: (Finger & { t: number }) | null = null; // null once it has turned into a drag
 
     /** Angle of a finger around the player, measured on the tilted ground. */
     const around = (f: Finger) => {
@@ -79,9 +82,11 @@ export function useCityCamera(map: RefObject<CityMapRef | null>, start: LngLat, 
         camera.hold();
         previous = fingers(e);
         speed = 0;
+        tap = previous.length === 1 ? { ...previous[0], t: e.nativeEvent.timestamp } : null;
       },
       onResponderMove: (e: GestureResponderEvent) => {
         const now = fingers(e);
+        if (tap && (now.length !== 1 || Math.hypot(now[0].pageX - tap.pageX, now[0].pageY - tap.pageY) > TAP_SLIP)) tap = null;
         // A finger landing or lifting starts a new gesture, otherwise the map would jump.
         if (now.length && now.length === previous.length) {
           const seconds = Math.max(0.001, (e.nativeEvent.timestamp - movedAt) / 1000);
@@ -106,17 +111,20 @@ export function useCityCamera(map: RefObject<CityMapRef | null>, start: LngLat, 
         previous = now;
       },
       onResponderRelease: (e: GestureResponderEvent) => {
-        const flicked = e.nativeEvent.timestamp - movedAt < 60;
+        const tapped = tap && e.nativeEvent.timestamp - tap.t < TAP_MS ? tap : null;
+        if (tapped) onTap(tapped.pageX, tapped.pageY);
+        const flicked = !tapped && e.nativeEvent.timestamp - movedAt < 60;
         if (flicked && !reduced) camera.release(speed);
         previous = [];
         run();
       },
       onResponderTerminate: () => {
         previous = [];
+        tap = null;
       },
       onResponderTerminationRequest: () => false,
     };
-  }, [camera, focusX, focusY, reduced, run]);
+  }, [camera, focusX, focusY, onTap, reduced, run]);
 
   return { view, initialView, show, follow, faceNorth, touch };
 }

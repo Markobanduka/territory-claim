@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { FinishedWalk, Page, SyncStore, VersionedSquare } from '@/features/sync/syncPlayer';
+import type { Find, Kind } from '@/features/places/places';
+import type { FinishedWalk, Page, Seen, SyncStore, VersionedSquare } from '@/features/sync/syncPlayer';
 import { mergeSquare, packPaths, unpackPaths, type Square } from './paint';
 import type { WalkRow, WalkStore } from './store';
 import type { RawPoint } from './trace';
@@ -9,6 +10,11 @@ type Db = Pick<SQLiteDatabase, 'execSync' | 'runSync' | 'getAllSync' | 'getFirst
 type SquareRow = { x: number; y: number; paths: string; area_m2: number; version: number };
 type WalkJson = { id: string; started_at: number; ended_at: number | null; metres: number; area_m2: number };
 
+type FindRow = { id: string; name: string; kind: string; gems: number; lng: number; lat: number; found_at: number; about: string | null; page: number | null };
+
+const toFind = (r: FindRow): Find => ({
+  id: r.id, name: r.name, kind: r.kind as Kind, gems: r.gems, at: [r.lng, r.lat], foundAt: r.found_at, about: r.about, page: r.page,
+});
 const toSquare = (r: SquareRow): Square => ({ key: `${r.x}/${r.y}`, paths: unpackPaths(r.paths), areaM2: r.area_m2 });
 
 /** A signed-in player's walks, in their own file on the phone. */
@@ -30,12 +36,24 @@ export class SqliteStore implements WalkStore, SyncStore {
         x INTEGER NOT NULL, y INTEGER NOT NULL, paths TEXT NOT NULL, area_m2 REAL NOT NULL, PRIMARY KEY (x, y)
       ) WITHOUT ROWID;
     `);
-    this.addSyncColumns();
+    const { user_version: made } = db.getFirstSync<{ user_version: number }>('PRAGMA user_version', [])!;
+    if (made < 1) this.addSyncColumns();
+    if (made < 2) this.addFindsTable();
+  }
+
+  private addFindsTable() {
+    this.db.withTransactionSync(() =>
+      this.db.execSync(`
+        CREATE TABLE finds (
+          id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, gems INTEGER NOT NULL, lng REAL NOT NULL, lat REAL NOT NULL,
+          found_at INTEGER NOT NULL, about TEXT, page INTEGER, synced INTEGER NOT NULL DEFAULT 0
+        );
+        PRAGMA user_version = 2;
+      `));
   }
 
   /** Walks saved before sync existed start out as not yet online. */
   private addSyncColumns() {
-    if (this.db.getFirstSync<{ user_version: number }>('PRAGMA user_version', [])!.user_version >= 1) return;
     this.db.withTransactionSync(() =>
       this.db.execSync(`
         ALTER TABLE walks ADD COLUMN synced INTEGER NOT NULL DEFAULT 0;
@@ -107,6 +125,18 @@ export class SqliteStore implements WalkStore, SyncStore {
     return this.db.getFirstSync<{ sum: number | null }>('SELECT SUM(metres) AS sum FROM walks WHERE started_at >= ? AND id <> ?', [t, except])?.sum ?? 0;
   }
 
+  finds() {
+    return this.db.getAllSync<FindRow>('SELECT * FROM finds ORDER BY found_at DESC, rowid DESC', []).map(toFind);
+  }
+  addFind(find: Find) {
+    this.insertFind(find, false);
+  }
+  private insertFind(f: Find, synced: boolean) {
+    this.db.runSync(
+      'INSERT OR IGNORE INTO finds (id, name, kind, gems, lng, lat, found_at, about, page, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [f.id, f.name, f.kind, f.gems, f.at[0], f.at[1], f.foundAt, f.about, f.page, synced ? 1 : 0]);
+  }
+
   walksToUpload(): FinishedWalk[] {
     return this.db
       .getAllSync<WalkJson>('SELECT * FROM walks WHERE painted = 1 AND synced = 0 AND ended_at IS NOT NULL ORDER BY started_at', [])
@@ -127,10 +157,23 @@ export class SqliteStore implements WalkStore, SyncStore {
     const [x, y] = sent.key.split('/').map(Number);
     this.db.runSync('UPDATE painted_squares SET version = ?, dirty = (paths <> ?) WHERE x = ? AND y = ?', [version, packPaths(sent.paths), x, y]);
   }
-  seen(kind: 'walks' | 'squares') {
+  findsToUpload(limit: number) {
+    return this.db.getAllSync<FindRow>('SELECT * FROM finds WHERE synced = 0 LIMIT ?', [limit]).map(toFind);
+  }
+  findsUploaded(sent: Find[]) {
+    this.db.withTransactionSync(() => sent.forEach((f) => this.db.runSync('UPDATE finds SET synced = 1 WHERE id = ?', [f.id])));
+  }
+  /** Two phones can collect the same place before they meet. It still counts once. */
+  addFinds({ items, upTo }: Page<Find>) {
+    this.db.withTransactionSync(() => {
+      for (const find of items) this.insertFind(find, true);
+      this.setSeen('finds', upTo);
+    });
+  }
+  seen(kind: Seen) {
     return this.db.getFirstSync<{ version: number }>('SELECT version FROM sync_seen WHERE kind = ?', [kind])?.version ?? 0;
   }
-  private setSeen(kind: 'walks' | 'squares', version: number) {
+  private setSeen(kind: Seen, version: number) {
     this.db.runSync('INSERT OR REPLACE INTO sync_seen (kind, version) VALUES (?, ?)', [kind, version]);
   }
   addWalks({ items, upTo }: Page<FinishedWalk>) {

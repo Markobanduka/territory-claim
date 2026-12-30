@@ -3,8 +3,16 @@ import { test } from 'node:test';
 
 import { MemoryStore, type WalkStore } from '@/features/walk/store';
 import { Recorder, type ActiveWalk, type Phone } from '@/features/walk/walkRecorder';
-import { walk } from './helpers';
+import type { Place } from '@/features/places/places';
+import { at, walk } from './helpers';
 import { sqlite } from './sqlite';
+
+const PLACES: Place[] = [
+  { id: 'statue', name: 'The Dragon', kind: 'artwork', at: at(200, 20) },
+  { id: 'museum', name: 'City Museum', kind: 'museum', at: at(500, -30), about: 'A museum.', page: 7 },
+  { id: 'far', name: 'Far Castle', kind: 'castle', at: at(300, 900) },
+];
+const ids = (r: Recorder) => r.getState().finds.map((f) => f.id).sort();
 
 /** What stays on the phone when the app dies. */
 function phone(stores: Record<string, WalkStore> = { ana: sqlite(), ben: sqlite() }) {
@@ -19,6 +27,7 @@ function phone(stores: Record<string, WalkStore> = { ana: sqlite(), ben: sqlite(
     isGuest: (player) => player === 'guest',
     newId: () => `walk-${++id}`,
     isVisible: () => true,
+    placesNear: () => PLACES,
   };
   return { disk, stores, launch: () => new Recorder(parts) };
 }
@@ -162,4 +171,53 @@ test('today counts only walks started today, including the one in progress', asy
   near(r.getState().totalMetres, 5000 + r.metresToday(), 0.01);
   await r.stop();
   near(r.metresToday(), 598, 12);
+});
+
+test('gems are collected by tapping, and at the end for places walked past', async () => {
+  const p = phone();
+  const r = p.launch();
+  await r.open('ana');
+  r.collect(PLACES[0]);
+  assert.deepEqual(ids(r), [], 'only while walking');
+  await r.start();
+  const points = street(Date.now() - 430_000);
+  await feed(r, points.slice(0, 80));
+  r.collect(PLACES[0]);
+  r.collect(PLACES[0]);
+  assert.deepEqual(ids(r), ['statue']);
+  await feed(r, points.slice(80));
+  assert.deepEqual(ids(r), ['statue']);
+  await r.stop();
+  assert.deepEqual(ids(r), ['museum', 'statue']);
+  assert.deepEqual(r.getState().summary!.found.map((f) => [f.name, f.gems]).sort(), [['City Museum', 20], ['The Dragon', 5]]);
+
+  const later = p.launch();
+  await later.open('ana');
+  assert.deepEqual(ids(later), ['museum', 'statue'], 'kept');
+  assert.equal(later.getState().finds.find((f) => f.id === 'museum')!.about, 'A museum.');
+  await later.start(); await feed(later, street()); await later.stop();
+  assert.deepEqual(later.getState().summary!.found, [], 'each place pays once');
+  assert.equal(later.getState().finds.length, 2);
+});
+
+test('a walk cut off by a restart still collects what it passed', async () => {
+  const p = phone();
+  const before = p.launch();
+  await before.open('ana'); await before.start(); await feed(before, street(Date.now() - 3_600_000));
+  const ben = p.launch(); // someone else signs in first, so Ana's walk is finished without her
+  await ben.open('ben');
+  assert.deepEqual(ids(ben), []);
+  await ben.open('ana');
+  assert.deepEqual(ids(ben), ['museum', 'statue']);
+});
+
+test('a guest’s gems are gone afterwards', async () => {
+  const p = phone();
+  const r = p.launch();
+  await r.open('guest'); await r.start(); await feed(r, street()); await r.stop();
+  assert.equal(r.getState().finds.length, 2);
+  await r.close();
+  await r.open('guest');
+  assert.equal(r.getState().finds.length, 0);
+  assert.equal(p.stores.ana.finds().length, 0);
 });

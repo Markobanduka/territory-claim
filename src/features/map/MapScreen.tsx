@@ -8,6 +8,9 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Mascot } from '@/components/Mascot';
 import { usePlayerPosition, type PlayerPosition } from '@/features/location/usePlayerPosition';
 import { Hideable, MenuButton } from '@/features/menu/MenuButton';
+import { usePlaces } from '@/features/places/atlas';
+import { PlaceCard } from '@/features/places/PlaceCard';
+import { gemShapes } from '@/features/places/places';
 import { themed, usePalette } from '@/features/settings/darkMode';
 import { squareAt } from '@/features/walk/paint';
 import { recorder } from '@/features/walk/recorder';
@@ -47,7 +50,11 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const feet = { x: size.width / 2, y: size.height * PLAYER_AT };
-  const { view, initialView, show, follow, faceNorth, touch } = useCityCamera(map, position.lngLat, feet);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const onTap = useCallback((x: number, y: number) => {
+    map.current?.gemAt(x, y).then(setPickedId, () => {}); // the map starts at the top left, like the screen
+  }, []);
+  const { view, initialView, show, follow, faceNorth, touch } = useCityCamera(map, position.lngLat, feet, onTap);
   const facing = useFacing();
   const offlineMap = useOfflineMap();
   const [lng, lat] = position.lngLat;
@@ -65,6 +72,10 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
   const [areaX, areaY] = [square.x >> 2, square.y >> 2]; // look again about every 1.5 km
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const settled = useMemo(() => recorder.paintedAround(position.lngLat), [version, areaX, areaY]);
+
+  const places = usePlaces(position.lngLat, !offlineMap.offline, offlineMap.onWifi);
+  const finds = useWalk((s) => s.finds);
+  const gems = useMemo(() => gemShapes(places, finds, pickedId), [places, finds, pickedId]);
 
   const onLoad = useCallback(() => {
     setState('ready');
@@ -87,14 +98,14 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
     <>
       {/* Taller than the screen so its centre, where the camera looks, lands on the player's feet. */}
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: feet.y * 2 }}>
-        <CityMap ref={map} initialView={initialView} tiles={offlineMap.tiles} settled={settled} live={live} route={drawnRoute} onLoad={onLoad} onError={onError} />
+        <CityMap ref={map} initialView={initialView} tiles={offlineMap.tiles} settled={settled} live={live} route={drawnRoute} gems={gems} onLoad={onLoad} onError={onError} />
       </View>
       <Sky width={size.width} height={size.height * 0.34} />
       <View
         style={StyleSheet.absoluteFill}
         accessible
         accessibilityRole="image"
-        accessibilityLabel="Map centred on you. Drag to turn it, pinch to zoom."
+        accessibilityLabel="Map centred on you. Drag to turn it, pinch to zoom, tap a gem to read about it."
         {...touch}
       />
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: feet.y }}>
@@ -104,11 +115,10 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
       <MenuButton style={{ top: insets.top + 12, left: 16 }} onToggle={setMenuOpen} offlineMap={<OfflineMapCard map={offlineMap} spot={position.lngLat} />} />
       <Hideable hidden={menuOpen} style={[styles.score, { top: insets.top + 12 }]}><View pointerEvents="none"><ScoreChip /></View></Hideable>
       <Compass view={view} onPress={faceNorth} style={{ top: insets.top + 12, right: 16 }} />
-      {notice && (
-        <View pointerEvents="none" style={[styles.noticeRow, { top: insets.top + 84 }]}>
-          <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
-        </View>
-      )}
+      <Hideable hidden={menuOpen} style={[styles.messages, { top: insets.top + 84 }]}>
+        {notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
+        {(!driving || pickedId) && <PlaceCard spot={position.lngLat} places={places} finds={finds} pickedId={pickedId} onUnpick={() => setPickedId(null)} />}
+      </Hideable>
       <Hideable hidden={menuOpen} style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.credits}>
           <Credit label="© OpenMapTiles" url="https://www.openmaptiles.org/" />
@@ -216,7 +226,7 @@ const useStyles = themed((c) => StyleSheet.create({
     position: 'absolute', width: 56, height: 56, borderRadius: 28, backgroundColor: c.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  noticeRow: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  messages: { position: 'absolute', left: 16, right: 16, alignItems: 'center', gap: 10 },
   notice: {
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, overflow: 'hidden',
     backgroundColor: c.notice, color: colors.white, fontSize: 15, lineHeight: 20, textAlign: 'center',
