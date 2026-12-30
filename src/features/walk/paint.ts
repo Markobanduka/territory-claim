@@ -36,10 +36,12 @@ function frame(x: number, y: number) {
 }
 
 /** Adds one stroke. Returns the squares that gained ground and how much, never counting ground twice. */
-export function paintStroke({ from, to }: Stroke, load: SquareSource): { changed: Square[]; addedM2: number } {
-  const ends = from ? [from, to] : [to];
+export const paintStroke = ({ from, to }: Stroke, load: SquareSource) => paintLine(from ? [from, to] : [to], load);
+
+/** The same for a whole stretch of trail at once. */
+export function paintLine(ends: LngLat[], load: SquareSource): { changed: Square[]; addedM2: number } {
   const marginLat = ((BRUSH_RADIUS_M + 1) * 100) / CM_PER_DEG;
-  const marginLng = marginLat / Math.cos(to[1] * RAD);
+  const marginLng = marginLat / Math.cos(ends[0][1] * RAD);
   const lngs = ends.map((p) => p[0]);
   const lats = ends.map((p) => p[1]);
   const first = squareAt([Math.min(...lngs) - marginLng, Math.max(...lats) + marginLat]);

@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
+import { GlassCard, glass } from '@/features/menu/glass';
 import { formatClock } from '@/features/walk/format';
-import { colors } from '@/theme';
 import { syncConfigured } from './api';
 import { useOnWifi, useSyncStatus, walksWaiting } from './autoSync';
 
@@ -25,16 +25,8 @@ export function SyncCard({ playerId, walking }: { playerId: string; walking: boo
             ? 'Checking your progress…'
             : 'Your progress is checked when you’re on Wi-Fi.';
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Your progress online</Text>
-      <Text accessibilityLiveRegion="polite" style={[styles.body, phase === 'failed' && styles.failed]}>{text}</Text>
-    </View>
+    <GlassCard title="Your progress online">
+      <Text accessibilityLiveRegion="polite" style={phase === 'failed' ? glass.problem : glass.body}>{text}</Text>
+    </GlassCard>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { gap: 8, padding: 16, borderRadius: 20, backgroundColor: colors.paintDeep },
-  title: { fontSize: 17, lineHeight: 22, fontWeight: '700', color: colors.white },
-  body: { fontSize: 15, lineHeight: 21, color: colors.onPaintMuted },
-  failed: { fontWeight: '600', color: '#FFE08A' },
-});

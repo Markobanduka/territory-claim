@@ -103,6 +103,9 @@ export class SqliteStore implements WalkStore, SyncStore {
   totalMetres() {
     return this.db.getFirstSync<{ sum: number | null }>('SELECT SUM(metres) AS sum FROM walks', [])?.sum ?? 0;
   }
+  metresSince(t: number, except = '') {
+    return this.db.getFirstSync<{ sum: number | null }>('SELECT SUM(metres) AS sum FROM walks WHERE started_at >= ? AND id <> ?', [t, except])?.sum ?? 0;
+  }
 
   walksToUpload(): FinishedWalk[] {
     return this.db

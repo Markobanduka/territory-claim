@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Mascot } from '@/components/Mascot';
-import { AccountButton } from '@/features/account/AccountButton';
 import { usePlayerPosition, type PlayerPosition } from '@/features/location/usePlayerPosition';
+import { Hideable, MenuButton } from '@/features/menu/MenuButton';
 import { squareAt } from '@/features/walk/paint';
 import { recorder } from '@/features/walk/recorder';
 import { useWalk } from '@/features/walk/useWalk';
@@ -41,6 +41,7 @@ export function MapScreen({ onLocationLost }: { onLocationLost: () => void }) {
 function City({ position, size }: { position: PlayerPosition; size: Size }) {
   const insets = useSafeAreaInsets();
   const map = useRef<CityMapRef>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const feet = { x: size.width / 2, y: size.height * PLAYER_AT };
   const { view, initialView, show, follow, faceNorth, touch } = useCityCamera(map, position.lngLat, feet);
@@ -97,23 +98,21 @@ function City({ position, size }: { position: PlayerPosition; size: Size }) {
         <PlayerAvatar view={view} facing={facing} walking={position.walking} />
       </View>
 
-      <AccountButton style={{ top: insets.top + 12, left: 16 }}>
-        <OfflineMapCard map={offlineMap} spot={position.lngLat} />
-      </AccountButton>
-      <View pointerEvents="none" style={[styles.score, { top: insets.top + 12 }]}><ScoreChip /></View>
+      <MenuButton style={{ top: insets.top + 12, left: 16 }} onToggle={setMenuOpen} offlineMap={<OfflineMapCard map={offlineMap} spot={position.lngLat} />} />
+      <Hideable hidden={menuOpen} style={[styles.score, { top: insets.top + 12 }]}><View pointerEvents="none"><ScoreChip /></View></Hideable>
       <Compass view={view} onPress={faceNorth} style={{ top: insets.top + 12, right: 16 }} />
       {notice && (
         <View pointerEvents="none" style={[styles.noticeRow, { top: insets.top + 84 }]}>
           <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
         </View>
       )}
-      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
+      <Hideable hidden={menuOpen} style={[styles.bottom, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.credits}>
           <Credit label="© OpenMapTiles" url="https://www.openmaptiles.org/" />
           <Credit label="© OpenStreetMap" url="https://www.openstreetmap.org/copyright" />
         </View>
         <WalkControls />
-      </View>
+      </Hideable>
     </>
   );
 }
@@ -151,7 +150,7 @@ function Searching() {
       <Mascot pose="stand" height={180} />
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.searchingTitle}>Finding you…</Text>
       <Text style={styles.searchingBody}>{slow ? 'This works best outside, away from tall buildings.' : ' '}</Text>
-      <AccountButton style={{ top: insets.top + 12, left: 16 }} />
+      <MenuButton style={{ top: insets.top + 12, left: 16 }} />
     </View>
   );
 }

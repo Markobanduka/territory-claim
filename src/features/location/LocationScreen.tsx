@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/Mascot';
-import { AccountButton } from '@/features/account/AccountButton';
+import { MenuButton } from '@/features/menu/MenuButton';
 import { buildCity } from '@/features/auth/cityProjection';
 import { Button } from '@/features/auth/controls';
 import { PaintedCity, PaintEdge } from '@/features/auth/PaintedCity';
@@ -81,7 +81,7 @@ export function LocationScreen({ access, asking, declined, onTurnOn }: Props) {
           <Button label={action} variant="accent" onPress={onTurnOn} busy={asking} />
         </View>
       </ScrollView>
-      <AccountButton style={{ top: insets.top + 12, left: 16 }} />
+      <MenuButton style={{ top: insets.top + 12, left: 16 }} />
     </View>
   );
 }

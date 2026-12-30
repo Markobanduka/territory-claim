@@ -2,7 +2,8 @@ const grouped = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)
 
 export const formatPoints = grouped;
 export const formatDistance = (metres: number) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(2)} km`);
-export const formatArea = (m2: number) => (m2 < 100_000 ? `${grouped(m2)} m²` : `${(m2 / 1_000_000).toFixed(2)} km²`);
+export const formatKm = (metres: number) => `${(metres / 1000).toFixed(2)} km`;
+export const formatArea = (m2: number) => `${grouped(m2)} m²`;
 export function formatTime(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const pad = (n: number) => String(n).padStart(2, '0');

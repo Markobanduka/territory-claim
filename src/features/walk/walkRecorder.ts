@@ -1,7 +1,8 @@
-import type { LngLat } from '@/features/map/followCamera';
-import { paintStroke, pointsFor, squareAt, toFeature, type Square } from './paint';
+import { metresBetween, type LngLat } from '@/features/map/followCamera';
+import { paintLine, paintStroke, pointsFor, squareAt, toFeature, type Square } from './paint';
 import type { WalkRow, WalkStore } from './store';
-import { WalkTrace, type RawPoint } from './trace';
+import { Straightener } from './straighten';
+import { WalkTrace, type RawPoint, type Stroke } from './trace';
 
 export type Painted = GeoJSON.FeatureCollection<GeoJSON.MultiPolygon>;
 export type WalkStats = { startedAt: number; endedAt: number | null; metres: number; areaM2: number; points: number };
@@ -46,6 +47,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** A walk being painted. Built from its saved readings, so it can always be rebuilt the same way. */
 class Painter {
   trace = new WalkTrace();
+  private line = new Straightener();
   metres = 0;
   route: LngLat[][] = [];
   touched = new Map<string, Square>();
@@ -57,22 +59,47 @@ class Painter {
   constructor(private store: WalkStore, readonly row: WalkRow, public areaM2 = row.areaM2) {}
 
   add(points: RawPoint[]) {
-    const load = (key: string) => this.touched.get(key) ?? this.store.square(key);
     for (const p of points) {
       if (this.lastT !== null && p.t < this.lastT) this.outOfOrder = true;
       this.lastT = Math.max(this.lastT ?? 0, p.t);
       const stroke = this.trace.add(p);
-      if (!stroke) continue;
-      this.metres += stroke.metres;
-      if (!stroke.from || !this.route.length) this.route.push([stroke.to]);
-      else this.route[this.route.length - 1].push(stroke.to);
-      const { changed, addedM2 } = paintStroke(stroke, load);
-      this.areaM2 += addedM2;
-      for (const s of changed) {
-        this.touched.set(s.key, s);
-        this.unsaved.add(s.key);
-      }
+      if (stroke) this.line.add(stroke).forEach((s) => this.paint(s));
     }
+  }
+
+  /** The walk is over: the last few metres won't get any straighter. */
+  finish() {
+    this.line.flush().forEach((s) => this.paint(s));
+  }
+
+  private load = (key: string) => this.touched.get(key) ?? this.store.square(key);
+
+  private paint(stroke: Stroke) {
+    this.metres += stroke.metres;
+    if (!stroke.from || !this.route.length) this.route.push([stroke.to]);
+    else this.route[this.route.length - 1].push(stroke.to);
+    const { changed, addedM2 } = paintStroke(stroke, this.load);
+    this.areaM2 += addedM2;
+    for (const s of changed) {
+      this.touched.set(s.key, s);
+      this.unsaved.add(s.key);
+    }
+  }
+
+  /** The walk as the player should see it: paint right up to their feet, though the end may still shift. */
+  shown() {
+    const tail = this.line.tail();
+    if (!tail.length) return { metres: this.metres, areaM2: this.areaM2, route: this.route, squares: [...this.touched.values()] };
+    const { changed, addedM2 } = paintLine(tail, this.load);
+    const squares = new Map(this.touched);
+    for (const s of changed) squares.set(s.key, s);
+    const joined = tail.length > 1 && this.route.length > 0 && tail[0] === this.route.at(-1)!.at(-1);
+    return {
+      metres: this.metres + tail.slice(1).reduce((sum, p, i) => sum + metresBetween(tail[i], p), 0),
+      areaM2: this.areaM2 + addedM2,
+      route: joined ? [...this.route.slice(0, -1), [...this.route.at(-1)!, ...tail.slice(1)]] : [...this.route, tail],
+      squares: [...squares.values()],
+    };
   }
 
   save(force: boolean) {
@@ -202,10 +229,11 @@ export class Recorder {
     if (painter.lastT === null) {
       store.deleteWalk(painter.row.id);
     } else {
+      painter.finish();
       painter.save(true);
       store.updateWalk(painter.row.id, { endedAt });
       const final = this.settle(store, { ...painter.row, endedAt, areaM2: painter.areaM2 }, painter.outOfOrder ? undefined : painter);
-      summary = this.stats(final, endedAt);
+      summary = this.stats(final, final, endedAt);
     }
     this.phone.activeWalk.set(null);
     this.painter = null;
@@ -225,6 +253,14 @@ export class Recorder {
   /** Shows ground that arrived from another phone. */
   refresh() {
     this.emit({ version: this.state.version + 1 });
+  }
+
+  /** Distance walked today, counting each walk on the day it started. */
+  metresToday() {
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const { painter, store } = this;
+    const now = painter && painter.row.startedAt >= midnight ? this.state.walk?.metres ?? 0 : 0;
+    return (store?.metresSince(midnight, painter?.row.id) ?? 0) + now;
   }
 
   /** Painted ground near a spot, for drawing. */
@@ -259,32 +295,34 @@ export class Recorder {
   /** Makes a finished walk's paint final. Painting ground twice adds nothing, so redoing it is safe. */
   private settle(store: WalkStore, row: WalkRow, done?: Painter) {
     const painter = done ?? this.replay(store, row);
+    painter.finish();
     painter.save(true);
     if (row.endedAt === null) store.updateWalk(row.id, { endedAt: painter.lastT ?? row.startedAt });
     store.updateWalk(row.id, { painted: true });
     return painter;
   }
 
-  private stats({ row, metres, areaM2 }: Painter, endedAt: number | null): WalkStats {
+  private stats({ row }: Painter, { metres, areaM2 }: { metres: number; areaM2: number }, endedAt: number | null): WalkStats {
     return { startedAt: row.startedAt, endedAt, metres, areaM2, points: pointsFor(this.baseM2 + areaM2) - pointsFor(this.baseM2) };
   }
 
   private emit(change: Partial<WalkState>) {
     const { painter } = this;
+    const shown = painter?.shown();
     this.state = {
       ...this.state,
       ...change,
-      walk: painter && {
-        ...this.stats(painter, null),
-        route: painter.route,
+      walk: painter && shown ? {
+        ...this.stats(painter, shown, null),
+        route: shown.route,
         driving: painter.trace.driving,
         lastReadingAt: painter.lastT,
-      },
-      live: painter
-        ? { type: 'FeatureCollection', features: [...painter.touched.values()].map(toFeature) }
+      } : null,
+      live: shown
+        ? { type: 'FeatureCollection', features: shown.squares.map(toFeature) }
         : nothing,
-      totalM2: painter ? this.baseM2 + painter.areaM2 : this.store ? this.store.totalAreaM2() : 0,
-      totalMetres: painter ? this.baseMetres + painter.metres : this.store ? this.store.totalMetres() : 0,
+      totalM2: shown ? this.baseM2 + shown.areaM2 : this.store ? this.store.totalAreaM2() : 0,
+      totalMetres: shown ? this.baseMetres + shown.metres : this.store ? this.store.totalMetres() : 0,
     };
     this.listeners.forEach((listener) => listener());
   }

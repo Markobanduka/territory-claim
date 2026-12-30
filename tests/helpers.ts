@@ -1,5 +1,6 @@
 import type { LngLat } from '@/features/map/followCamera';
 import { paintStroke, type Square } from '@/features/walk/paint';
+import { Straightener } from '@/features/walk/straighten';
 import { WalkTrace, type RawPoint } from '@/features/walk/trace';
 
 const HOME: LngLat = [14.506, 46.0514];
@@ -38,11 +39,14 @@ export function walk(from: [number, number], legs: Leg[], { t0 = 1_000_000, accu
 /** Paints readings straight onto a map held in memory and returns the new ground in m². */
 export function paint(map: Map<string, Square>, points: RawPoint[]) {
   const trace = new WalkTrace();
+  const line = new Straightener();
   let added = 0;
   let metres = 0;
-  for (const p of points) {
+  const strokes = points.flatMap((p) => {
     const stroke = trace.add(p);
-    if (!stroke) continue;
+    return stroke ? line.add(stroke) : [];
+  });
+  for (const stroke of [...strokes, ...line.flush()]) {
     metres += stroke.metres;
     const { changed, addedM2 } = paintStroke(stroke, (key) => map.get(key) ?? null);
     changed.forEach((sq) => map.set(sq.key, sq));

@@ -148,3 +148,18 @@ test('stopping before any reading saves no empty walk', async () => {
   assert.equal(r.getState().summary, null);
   assert.equal(r.getState().phase, 'idle');
 });
+
+test('today counts only walks started today, including the one in progress', async () => {
+  const p = phone();
+  p.stores.ana.createWalk('old', Date.now() - 2 * 86_400_000);
+  p.stores.ana.saveProgress('old', { metres: 5000, areaM2: 0 }, []);
+  p.stores.ana.updateWalk('old', { endedAt: 1, painted: true });
+  const r = p.launch();
+  await r.open('ana');
+  assert.equal(r.metresToday(), 0);
+  await r.start(); await feed(r, street());
+  near(r.metresToday(), 598, 12);
+  near(r.getState().totalMetres, 5000 + r.metresToday(), 0.01);
+  await r.stop();
+  near(r.metresToday(), 598, 12);
+});

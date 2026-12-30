@@ -29,6 +29,8 @@ export interface WalkStore {
   totalAreaM2(): number;
   /** Every walk, repeated streets included. */
   totalMetres(): number;
+  /** Distance of walks started since a moment, leaving out the one being recorded. */
+  metresSince(t: number, except?: string): number;
 }
 
 /** Guests, and the browser preview. Gone when the app closes, by design. */
@@ -80,6 +82,11 @@ export class MemoryStore implements WalkStore {
   totalMetres() {
     let sum = 0;
     for (const w of this.walks.values()) sum += w.metres;
+    return sum;
+  }
+  metresSince(t: number, except = '') {
+    let sum = 0;
+    for (const w of this.walks.values()) if (w.startedAt >= t && w.id !== except) sum += w.metres;
     return sum;
   }
 }
